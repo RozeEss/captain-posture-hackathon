@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สถิติ - SmartMonitoring</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e63946;
+            --primary-light: #f28482;
+            --primary-dark: #d90429;
+            --secondary: #f1faee;
+            --accent: #a8dadc;
+            --dark: #1d3557;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --success: #2a9d8f;
+            --warning: #f4a261;
+            --danger: #e76f51;
+            
+            /* Light theme (default) */
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #1d3557;
+            --text-secondary: #6c757d;
+            --border-color: #e9ecef;
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        .dark-mode {
+            --bg-primary: #1a1d21;
+            --bg-secondary: #24272b;
+            --text-primary: #f8f9fa;
+            --text-secondary: #adb5bd;
+            --border-color: #343a40;
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Noto Sans Thai', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+        
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--primary);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo-icon {
+            font-size: 2.5rem;
+            color: var(--primary);
+        }
+        
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+        
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+        
+        .nav-links a.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .nav-links a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: var(--primary);
+            border-radius: 3px;
+        }
+        
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-secondary);
+            border-radius: 50px;
+            padding: 5px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+        }
+        
+        .theme-icon {
+            padding: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+        }
+        
+        .sidebar {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            height: fit-content;
+            border: 1px solid var(--border-color);
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--primary) 0%, var(--primary-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+        
+        .user-email {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .menu-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+            color: var(--text-primary);
+        }
+        
+        .menu-item.active {
+            background: rgba(230, 57, 70, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .menu-item:hover {
+            background: rgba(230, 57, 70, 0.1);
+        }
+        
+        .menu-icon {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+            color: var(--primary);
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        .content-section {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .time-filter {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .time-btn {
+            padding: 8px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        
+        .time-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .time-btn:hover {
+            background: var(--primary-light);
+            color: white;
+        }
+        
+        .stats-highlights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, rgba(230, 57, 70, 0.1) 0%, rgba(241, 250, 238, 0.2) 100%);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+        
+        .stat-icon {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .stat-title {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .stat-comparison {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        
+        .stat-positive {
+            color: var(--success);
+        }
+        
+        .stat-negative {
+            color: var(--danger);
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: var(--bg-primary);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .chart-title {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .chart-legend {
+            display: flex;
+            gap: 15px;
+            font-size: 0.8rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .chart-placeholder {
+            flex: 1;
+            background: rgba(230, 57, 70, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        
+        .detail-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .detail-card {
+            background: linear-gradient(135deg, rgba(230, 57, 70, 0.1) 0%, rgba(241, 250, 238, 0.2) 100%);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .detail-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+        
+        .progress-item {
+            margin-bottom: 15px;
+        }
+        
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .progress-label {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+        
+        .progress-value {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .progress-posture {
+            background: var(--primary);
+            width: 65%;
+        }
+        
+        .progress-eye {
+            background: var(--warning);
+            width: 45%;
+        }
+        
+        .progress-break {
+            background: var(--success);
+            width: 75%;
+        }
+        
+        .progress-slouch {
+            background: var(--danger);
+            width: 35%;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .summary-item {
+            background: var(--bg-primary);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .summary-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .recommendation-section {
+            background: linear-gradient(135deg, rgba(230, 57, 70, 0.1) 0%, rgba(241, 250, 238, 0.2) 100%);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+        
+        .recommendation-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+        
+        .recommendation-list {
+            list-style-type: none;
+        }
+        
+        .recommendation-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: var(--text-primary);
+        }
+        
+        .recommendation-list li:before {
+            content: '•';
+            color: var(--primary);
+            font-weight: bold;
+            display: inline-block;
+            width: 1em;
+        }
+        
+        .recommendation-list li:last-child {
+            border-bottom: none;
+        }
+        
+        @media (max-width: 1000px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .detail-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .header-controls {
+                flex-direction: column;
+                align-items: flex-end;
+                gap: 10px;
+            }
+            
+            .stats-highlights {
+                grid-template-columns: 1fr;
+            }
+            
+            .time-filter {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-brain"></i></div>
+                <div class="logo-text">SmartMonitoring</div>
+            </div>
+            
+            <nav class="nav-links">
+                <a href="dashboard.html">แดชบอร์ด</a>
+                <a href="statistics.html" class="active">สถิติ</a>
+                <a href="notifications.html">การแจ้งเตือน</a>
+                <a href="settings.html">การตั้งค่า</a>
+            </nav>
+            
+            <div class="header-controls">
+                <div class="theme-toggle" id="themeToggle">
+                    <div class="theme-icon">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </div>
+                    <span id="themeText">โหมดกลางคืน</span>
+                </div>
+                <button class="btn btn-outline">ออกจากระบบ</button>
+            </div>
+        </header>
+        
+        <div class="dashboard">
+            <div class="sidebar">
+                <div class="user-profile">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name">ณัฐพล example</div>
+                        <div class="user-email">nattapon@example.com</div>
+                    </div>
+                </div>
+                
+                <div class="menu-items">
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-home"></i></div>
+                        <div><a href="dashboard.html" style="text-decoration: none; color: inherit;">แดชบอร์ด</a></div>
+                    </div>
+                    <div class="menu-item active">
+                        <div class="menu-icon"><i class="fas fa-chart-line"></i></div>
+                        <div>สถิติ</div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-bell"></i></div>
+                        <div><a href="notifications.html" style="text-decoration: none; color: inherit;">การแจ้งเตือน</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-plug"></i></div>
+                        <div><a href="device.html" style="text-decoration: none; color: inherit;">การเชื่อมต่อ</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-cog"></i></div>
+                        <div><a href="settings.html" style="text-decoration: none; color: inherit;">การตั้งค่า</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-dumbbell"></i></div>
+                        <div><a href="library.html" style="text-decoration: none; color: inherit;">ไลบรารี่</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-question-circle"></i></div>
+                        <div>ช่วยเหลือ</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="main-content">
+                <div class="content-section">
+                    <div class="section-header">
+                        <h2 class="section-title">ภาพรวมสถิติ</h2>
+                        <div class="current-period">1-7 ธันวาคม 2023</div>
+                    </div>
+                    
+                    <div class="time-filter">
+                        <button class="time-btn active">วันนี้</button>
+                        <button class="time-btn">7 วัน</button>
+                        <button class="time-btn">30 วัน</button>
+                        <button class="time-btn">3 เดือน</button>
+                        <button class="time-btn">กำหนดเอง</button>
+                    </div>
+                    
+                    <div class="stats-highlights">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-chair"></i></div>
+                            <div class="stat-title">เวลานั่งทั้งหมด</div>
+                            <div class="stat-value">5.2<span style="font-size: 1rem;">ชม.</span></div>
+                            <div class="stat-comparison stat-negative">
+                                <i class="fas fa-arrow-up"></i> 12% จากสัปดาห์ที่แล้ว
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-running"></i></div>
+                            <div class="stat-title">การพักเบรก</div>
+                            <div class="stat-value">78%</div>
+                            <div class="stat-comparison stat-positive">
+                                <i class="fas fa-arrow-up"></i> 8% จากสัปดาห์ที่แล้ว
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-posture"></i></div>
+                            <div class="stat-title">ท่าทางที่ดี</div>
+                            <div class="stat-value">62%</div>
+                            <div class="stat-comparison stat-positive">
+                                <i class="fas fa-arrow-up"></i> 5% จากสัปดาห์ที่แล้ว
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-eye"></i></div>
+                            <div class="stat-title">สุขภาพสายตา</div>
+                            <div class="stat-value">48%</div>
+                            <div class="stat-comparison stat-negative">
+                                <i class="fas fa-arrow-down"></i> 3% จากสัปดาห์ที่แล้ว
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">ท่าทางการนั่ง</div>
+                                <div class="chart-legend">
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #e63946;"></div>
+                                        <span>ท่าทางดี</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #f4a261;"></div>
+                                        <span>ปานกลาง</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #e76f51;"></div>
+                                        <span>ต้องปรับปรุง</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="chart-placeholder">
+                                กราฟแสดงท่าทางการนั่งรายสัปดาห์
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">การใช้สายตา</div>
+                                <div class="chart-legend">
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #2a9d8f;"></div>
+                                        <span>พักตามกำหนด</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #f4a261;"></div>
+                                        <span>พักบ้าง</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background-color: #e76f51;"></div>
+                                        <span>พักไม่เพียงพอ</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="chart-placeholder">
+                                กราฟแสดงการพักสายตารายวัน
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-stats">
+                        <div class="detail-card">
+                            <div class="detail-title">ความคืบหน้าท่าทางการนั่ง</div>
+                            
+                            <div class="progress-item">
+                                <div class="progress-header">
+                                    <div class="progress-label">ท่าทางที่ดี</div>
+                                    <div class="progress-value">65%</div>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill progress-posture"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="progress-item">
+                                <div class="progress-header">
+                                    <div class="progress-label">ท่าทางปานกลาง</div>
+                                    <div class="progress-value">45%</div>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill progress-eye"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="progress-item">
+                                <div class="progress-header">
+                                    <div class="progress-label">หลังค่อม</div>
+                                    <div class="progress-value">35%</div>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill progress-slouch"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-card">
+                            <div class="detail-title">การปฏิบัติตามคำแนะนำ</div>
+                            
+                            <div class="progress-item">
+                                <div class="progress-header">
+                                    <div class="progress-label">การพักเบรก</div>
+                                    <div class="progress-value">75%</div>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill progress-break"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="progress-item">
+                                <div class="progress-header">
+                                    <div class="progress-label">การยืดกล้ามเนื้อ</div>
+                                    <div class="progress-value">60%</div>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill progress-posture" style="width: 60%;"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="progress-item">
+                                <div class="progress-header">
+                                    <div class="progress-label">การพักสายตา</div>
+                                    <div class="progress-value">40%</div>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill progress-eye" style="width: 40%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="summary-value">6.2<span style="font-size: 1rem;">ชม.</span></div>
+                            <div class="summary-label">เวลานั่งเฉลี่ยต่อวัน</div>
+                        </div>
+                        
+                        <div class="summary-item">
+                            <div class="summary-value">4.5</div>
+                            <div class="summary-label">การแจ้งเตือนเฉลี่ยต่อวัน</div>
+                        </div>
+                        
+                        <div class="summary-item">
+                            <div class="summary-value">72%</div>
+                            <div class="summary-label">การตอบสนองต่อการแจ้งเตือน</div>
+                        </div>
+                        
+                        <div class="summary-item">
+                            <div class="summary-value">3.8</div>
+                            <div class="summary-label">การพักเบรกเฉลี่ยต่อวัน</div>
+                        </div>
+                    </div>
+                    
+                    <div class="recommendation-section">
+                        <div class="recommendation-title">คำแนะนำจากสถิติ</div>
+                        <ul class="recommendation-list">
+                            <li>คุณมีแนวโน้มนั่งทำงานต่อเนื่องเป็นเวลานาน ลองตั้งเป้าหมายพักทุก 45 นาที</li>
+                            <li>อัตราการพักสายตาของคุณต่ำกว่าค่าเฉลี่ย 30% ลองใช้เทคนิค 20-20-20 (ทุก 20 นาที มองสิ่งที่อยู่ไกล 20 ฟุต เป็นเวลา 20 วินาที)</li>
+                            <li>ท่าทางการนั่งของคุณดีขึ้น 5% จากสัปดาห์ที่แล้ว ทำได้ดีมาก!</li>
+                            <li>เวลานั่งรวมต่อวันเพิ่มขึ้น 12% จากสัปดาห์ที่แล้ว ซึ่งอาจส่งผลต่อสุขภาพในระยะยาว</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
+        const body = document.body;
+        
+        // Check for saved theme preference or respect OS preference
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+            body.classList.add('dark-mode');
+            themeIcon.classList.remove('fa-moon');
+            themeIcon.classList.add('fa-sun');
+            themeText.textContent = 'โหมดกลางวัน';
+        }
+        
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            
+            if (body.classList.contains('dark-mode')) {
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+                themeText.textContent = 'โหมดกลางวัน';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+                themeText.textContent = 'โหมดกลางคืน';
+                localStorage.setItem('theme', 'light');
+            }
+        });
+        
+        // Time filter buttons functionality
+        const timeButtons = document.querySelectorAll('.time-btn');
+        timeButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                timeButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                
+                // Update the current period text
+                const periodText = document.querySelector('.current-period');
+                if (button.textContent === 'วันนี้') {
+                    periodText.textContent = '1-7 ธันวาคม 2023';
+                } else if (button.textContent === '7 วัน') {
+                    periodText.textContent = '25 พฤศจิกายน - 1 ธันวาคม 2023';
+                } else if (button.textContent === '30 วัน') {
+                    periodText.textContent = '1-30 พฤศจิกายน 2023';
+                } else if (button.textContent === '3 เดือน') {
+                    periodText.textContent = 'กันยายน - พฤศจิกายน 2023';
+                }
+            });
+        });
+        
+        // Simple animation for stats
+        document.addEventListener('DOMContentLoaded', function() {
+            const statValues = document.querySelectorAll('.stat-value');
+            
+            statValues.forEach(stat => {
+                const originalText = stat.textContent;
+                
+                if (originalText.includes('ชม') || originalText.includes('%')) {
+                    return; // Skip animated counting for these values
+                }
+                
+                stat.textContent = '0';
+                
+                let counter = 0;
+                const target = parseInt(originalText);
+                const duration = 2000;
+                const steps = 100;
+                const increment = target / steps;
+                const stepTime = duration / steps;
+                
+                const timer = setInterval(() => {
+                    counter += increment;
+                    if (counter >= target) {
+                        stat.textContent = originalText;
+                        clearInterval(timer);
+                    } else {
+                        stat.textContent = Math.round(counter);
+                    }
+                }, stepTime);
+            });
+            
+            // Menu item click handler
+            const menuItems = document.querySelectorAll('.menu-item');
+            menuItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    if (!this.querySelector('a')) { // Only if it's not a link
+                        menuItems.forEach(i => i.classList.remove('active'));
+                        this.classList.add('active');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

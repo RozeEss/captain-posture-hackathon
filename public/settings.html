@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>การตั้งค่า - SmartMonitoring</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e63946;
+            --primary-light: #f28482;
+            --primary-dark: #d90429;
+            --secondary: #f1faee;
+            --accent: #a8dadc;
+            --dark: #1d3557;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --success: #2a9d8f;
+            --warning: #f4a261;
+            --danger: #e76f51;
+            
+            /* Light theme (default) */
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #1d3557;
+            --text-secondary: #6c757d;
+            --border-color: #e9ecef;
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        .dark-mode {
+            --bg-primary: #1a1d21;
+            --bg-secondary: #24272b;
+            --text-primary: #f8f9fa;
+            --text-secondary: #adb5bd;
+            --border-color: #343a40;
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Noto Sans Thai', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+        
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--primary);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo-icon {
+            font-size: 2.5rem;
+            color: var(--primary);
+        }
+        
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+        
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+        
+        .nav-links a.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .nav-links a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: var(--primary);
+            border-radius: 3px;
+        }
+        
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-secondary);
+            border-radius: 50px;
+            padding: 5px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+        }
+        
+        .theme-icon {
+            padding: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+        }
+        
+        .sidebar {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            height: fit-content;
+            border: 1px solid var(--border-color);
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--primary) 0%, var(--primary-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+        
+        .user-email {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .menu-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+            color: var(--text-primary);
+        }
+        
+        .menu-item.active {
+            background: rgba(230, 57, 70, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .menu-item:hover {
+            background: rgba(230, 57, 70, 0.1);
+        }
+        
+        .menu-icon {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+            color: var(--primary);
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        .content-section {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .settings-category {
+            margin-bottom: 30px;
+        }
+        
+        .category-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--primary);
+            padding-left: 10px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .settings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-radius: 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .setting-info {
+            flex: 1;
+        }
+        
+        .setting-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-primary);
+        }
+        
+        .setting-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .select-control {
+            padding: 8px 15px;
+            border-radius: 50px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            min-width: 120px;
+        }
+        
+        .number-control {
+            padding: 8px 15px;
+            border-radius: 50px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            width: 80px;
+        }
+        
+        .button-control {
+            padding: 8px 15px;
+            border-radius: 50px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .button-control:hover {
+            background: var(--primary-dark);
+        }
+        
+        .danger-zone {
+            border: 1px solid var(--danger);
+            background: rgba(231, 111, 81, 0.05);
+        }
+        
+        .danger-title {
+            color: var(--danger);
+        }
+        
+        .danger-button {
+            background: var(--danger);
+        }
+        
+        .danger-button:hover {
+            background: #d45a40;
+        }
+        
+        .profile-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        
+        .form-input {
+            padding: 12px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        
+        .form-actions {
+            grid-column: span 2;
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .device-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .device-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .device-info {
+            flex: 1;
+        }
+        
+        .device-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-primary);
+        }
+        
+        .device-status {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .status-online {
+            color: var(--success);
+        }
+        
+        .status-offline {
+            color: var(--danger);
+        }
+        
+        .device-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        @media (max-width: 1000px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .profile-form {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-actions {
+                grid-column: span 1;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .header-controls {
+                flex-direction: column;
+                align-items: flex-end;
+                gap: 10px;
+            }
+            
+            .setting-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .setting-control {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-brain"></i></div>
+                <div class="logo-text">SmartMonitoring</div>
+            </div>
+            
+            <nav class="nav-links">
+                <a href="dashboard.html">แดชบอร์ด</a>
+                <a href="statistic.html">สถิติ</a>
+                <a href="notifications.html">การแจ้งเตือน</a>
+                <a href="setting.html" class="active">การตั้งค่า</a>
+            </nav>
+            
+            <div class="header-controls">
+                <div class="theme-toggle" id="themeToggle">
+                    <div class="theme-icon">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </div>
+                    <span id="themeText">โหมดกลางคืน</span>
+                </div>
+                <button class="btn btn-outline">ออกจากระบบ</button>
+            </div>
+        </header>
+        
+        <div class="dashboard">
+            <div class="sidebar">
+                <div class="user-profile">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name">ณัฐพล example</div>
+                        <div class="user-email">nattapon@example.com</div>
+                    </div>
+                </div>
+                
+                <div class="menu-items">
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-home"></i></div>
+                        <div><a href="dashboard.html" style="text-decoration: none; color: inherit;">แดชบอร์ด</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-chart-line"></i></div>
+                        <div><a href="statistics.html" style="text-decoration: none; color: inherit;">สถิติ</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-bell"></i></div>
+                        <div><a href="notifications.html" style="text-decoration: none; color: inherit;">การแจ้งเตือน</a></div>
+                    </div>
+                    <div class="menu-item active">
+                        <div class="menu-icon"><i class="fas fa-cog"></i></div>
+                        <div><a href="settings.html" style="text-decoration: none; color: inherit;">การตั้งค่า</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-plug"></i></div>
+                        <div><a href="device.html" style="text-decoration: none; color: inherit;">การเชื่อมต่อ</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-dumbbell"></i></div>
+                        <div><a href="library.html" style="text-decoration: none; color: inherit;">ไลบรารี่</a></div>
+                    </div>
+                    <div class="menu-item">
+                        <div class="menu-icon"><i class="fas fa-question-circle"></i></div>
+                        <div>ช่วยเหลือ</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="main-content">
+                <div class="content-section">
+                    <div class="section-header">
+                        <h2 class="section-title">การตั้งค่าบัญชีผู้ใช้</h2>
+                    </div>
+                    
+                    <div class="settings-category">
+                        <h3 class="category-title">ข้อมูลส่วนตัว</h3>
+                        
+                        <form class="profile-form">
+                            <div class="form-group">
+                                <label class="form-label">ชื่อ</label>
+                                <input type="text" class="form-input" value="ณัฐพล">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">นามสกุล</label>
+                                <input type="text" class="form-input" value="example">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">อีเมล</label>
+                                <input type="email" class="form-input" value="nattapon@example.com">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">เบอร์โทรศัพท์</label>
+                                <input type="tel" class="form-input" value="081-234-5678">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">ตำแหน่งงาน</label>
+                                <input type="text" class="form-input" value="Developer">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">บริษัท</label>
+                                <input type="text" class="form-input" value="Example Company">
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-outline">ยกเลิก</button>
+                                <button type="button" class="btn btn-primary">บันทึกการเปลี่ยนแปลง</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="settings-category">
+                        <h3 class="category-title">การแจ้งเตือน</h3>
+                        
+                        <div class="settings-list">
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">การแจ้งเตือนท่าทางการนั่ง</div>
+                                    <div class="setting-desc">รับการแจ้งเตือนเมื่อตรวจพบท่าทางการนั่งที่ไม่เหมาะสม</div>
+                                </div>
+                                <div class="setting-control">
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">การแจ้งเตือนสุขภาพสายตา</div>
+                                    <div class="setting-desc">รับการแจ้งเตือนเมื่อถึงเวลาพักสายตา</div>
+                                </div>
+                                <div class="setting-control">
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">การแจ้งเตือนการพักเบรก</div>
+                                    <div class="setting-desc">รับการแจ้งเตือนเมื่อถึงเวลายืดเส้นยืดสาย</div>
+                                </div>
+                                <div class="setting-control">
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">เสียงการแจ้งเตือน</div>
+                                    <div class="setting-desc">เปิดเสียงเมื่อมีการแจ้งเตือนใหม่</div>
+                                </div>
+                                <div class="setting-control">
+                                    <label class="switch">
+                                        <input type="checkbox">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">ความถี่ในการแจ้งเตือน</div>
+                                    <div class="setting-desc">กำหนดความถี่ในการแจ้งเตือน</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control">
+                                        <option>บ่อย</option>
+                                        <option selected>ปานกลาง</option>
+                                        <option>นานๆ ครั้ง</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-category">
+                        <h3 class="category-title">การตั้งค่าการทำงาน</h3>
+                        
+                        <div class="settings-list">
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">ระยะเวลาการทำงานก่อนแจ้งเตือน</div>
+                                    <div class="setting-desc">กำหนดระยะเวลาการทำงานก่อนจะแจ้งเตือนให้พัก</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control">
+                                        <option>30 นาที</option>
+                                        <option>45 นาที</option>
+                                        <option selected>60 นาที</option>
+                                        <option>90 นาที</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">ระยะเวลาพักแนะนำ</div>
+                                    <div class="setting-desc">กำหนดระยะเวลาพักที่แนะนำ</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control">
+                                        <option>5 นาที</option>
+                                        <option selected>10 นาที</option>
+                                        <option>15 นาที</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">ความไวของการตรวจจับท่าทาง</div>
+                                    <div class="setting-desc">กำหนดความไวของระบบในการตรวจจับท่าทาง</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control">
+                                        <option>ต่ำ</option>
+                                        <option selected>ปานกลาง</option>
+                                        <option>สูง</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-title">เริ่มทำงานอัตโนมัติ</div>
+                                    <div class="setting-desc">เริ่มการทำงานเมื่อเปิดคอมพิวเตอร์</div>
+                                </div>
+                                <div class="setting-control">
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-category">
+                        <h3 class="category-title">การเชื่อมต่ออุปกรณ์</h3>
+                        
+                        <div class="device-list">
+                            <div class="device-item">
+                                <div class="device-icon">
+                                    <i class="fas fa-camera"></i>
+                                </div>
+                                <div class="device-info">
+                                    <div class="device-name">SmartMonitoring Camera V1</div>
+                                    <div class="device-status">
+                                        <i class="fas fa-circle status-online"></i>
+                                        <span>เชื่อมต่อแล้ว - สัญญาณดี</span>
+                                    </div>
+                                </div>
+                                <div class="device-actions">
+                                    <button class="button-control">ตั้งค่า</button>
+                                </div>
+                            </div>
+                            
+                            <div class="device-item">
+                                <div class="device-icon">
+                                    <i class="fas fa-video"></i>
+                                </div>
+                                <div class="device-info">
+                                    <div class="device-name">Webcam (Built-in)</div>
+                                    <div class="device-status">
+                                        <i class="fas fa-circle status-online"></i>
+                                        <span>เชื่อมต่อแล้ว</span>
+                                    </div>
+                                </div>
+                                <div class="device-actions">
+                                    <button class="button-control">ตั้งค่า</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-category">
+                        <h3 class="category-title danger-title">พื้นที่อันตราย</h3>
+                        
+                        <div class="settings-list">
+                            <div class="setting-item danger-zone">
+                                <div class="setting-info">
+                                    <div class="setting-title">ลบข้อมูลทั้งหมด</div>
+                                    <div class="setting-desc">ลบประวัติและข้อมูลการใช้งานทั้งหมดของคุณ</div>
+                                </div>
+                                <div class="setting-control">
+                                    <button class="button-control danger-button">ลบข้อมูล</button>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item danger-zone">
+                                <div class="setting-info">
+                                    <div class="setting-title">ลบบัญชีผู้ใช้</div>
+                                    <div class="setting-desc">ลบบัญชีผู้ใช้และข้อมูลทั้งหมดของคุณอย่างถาวร</div>
+                                </div>
+                                <div class="setting-control">
+                                    <button class="button-control danger-button">ลบบัญชี</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
+        const body = document.body;
+        
+        // Check for saved theme preference or respect OS preference
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+            body.classList.add('dark-mode');
+            themeIcon.classList.remove('fa-moon');
+            themeIcon.classList.add('fa-sun');
+            themeText.textContent = 'โหมดกลางวัน';
+        }
+        
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            
+            if (body.classList.contains('dark-mode')) {
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+                themeText.textContent = 'โหมดกลางวัน';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+                themeText.textContent = 'โหมดกลางคืน';
+                localStorage.setItem('theme', 'light');
+            }
+        });
+        
+        // Menu item click handler
+        const menuItems = document.querySelectorAll('.menu-item');
+        menuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                if (!this.querySelector('a')) { // Only if it's not a link
+                    menuItems.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                }
+            });
+        });
+        
+        // Danger zone button confirmation
+        const dangerButtons = document.querySelectorAll('.danger-button');
+        dangerButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const action = button.textContent;
+                const confirmed = confirm(`คุณแน่ใจว่าต้องการ${action}? การกระทำนี้ไม่สามารถย้อนกลับได้`);
+                
+                if (confirmed) {
+                    alert(`กำลัง${action}...`);
+                    // In a real application, this would trigger an API call
+                }
+            });
+        });
+        
+        // Save profile changes
+        const saveButton = document.querySelector('.btn-primary');
+        saveButton.addEventListener('click', () => {
+            alert('บันทึกการเปลี่ยนแปลงเรียบร้อยแล้ว');
+        });
+    </script>
+</body>
+</html>
