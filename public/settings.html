@@ -521,6 +521,47 @@
             display: flex;
             gap: 10px;
         }
+
+        .notification-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(230, 57, 70, 0.05);
+            border-radius: 10px;
+            border: 1px solid var(--primary-light);
+            text-decoration: none;
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+
+        .notification-link:hover {
+            background: rgba(230, 57, 70, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .notification-link i {
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .notification-link-content {
+            flex: 1;
+        }
+
+        .notification-link-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .notification-link-desc {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .notification-link-arrow {
+            color: var(--primary);
+        }
         
         @media (max-width: 1000px) {
             .dashboard {
@@ -570,9 +611,9 @@
             
             <nav class="nav-links">
                 <a href="dashboard.html">แดชบอร์ด</a>
-                <a href="statistic.html">สถิติ</a>
+                <a href="statistics.html">สถิติ</a>
                 <a href="notifications.html">การแจ้งเตือน</a>
-                <a href="setting.html" class="active">การตั้งค่า</a>
+                <a href="settings.html" class="active">การตั้งค่า</a>
             </nav>
             
             <div class="header-controls">
@@ -680,73 +721,14 @@
                     <div class="settings-category">
                         <h3 class="category-title">การแจ้งเตือน</h3>
                         
-                        <div class="settings-list">
-                            <div class="setting-item">
-                                <div class="setting-info">
-                                    <div class="setting-title">การแจ้งเตือนท่าทางการนั่ง</div>
-                                    <div class="setting-desc">รับการแจ้งเตือนเมื่อตรวจพบท่าทางการนั่งที่ไม่เหมาะสม</div>
-                                </div>
-                                <div class="setting-control">
-                                    <label class="switch">
-                                        <input type="checkbox" checked>
-                                        <span class="slider"></span>
-                                    </label>
-                                </div>
+                        <a href="notifications.html" class="notification-link">
+                            <i class="fas fa-cog"></i>
+                            <div class="notification-link-content">
+                                <div class="notification-link-title">จัดการการตั้งค่าการแจ้งเตือน</div>
+                                <div class="notification-link-desc">ตั้งค่าการแจ้งเตือนท่าทางการนั่ง, สุขภาพสายตา, การพักเบรก และการตั้งค่าขั้นสูง</div>
                             </div>
-                            
-                            <div class="setting-item">
-                                <div class="setting-info">
-                                    <div class="setting-title">การแจ้งเตือนสุขภาพสายตา</div>
-                                    <div class="setting-desc">รับการแจ้งเตือนเมื่อถึงเวลาพักสายตา</div>
-                                </div>
-                                <div class="setting-control">
-                                    <label class="switch">
-                                        <input type="checkbox" checked>
-                                        <span class="slider"></span>
-                                    </label>
-                                </div>
-                            </div>
-                            
-                            <div class="setting-item">
-                                <div class="setting-info">
-                                    <div class="setting-title">การแจ้งเตือนการพักเบรก</div>
-                                    <div class="setting-desc">รับการแจ้งเตือนเมื่อถึงเวลายืดเส้นยืดสาย</div>
-                                </div>
-                                <div class="setting-control">
-                                    <label class="switch">
-                                        <input type="checkbox" checked>
-                                        <span class="slider"></span>
-                                    </label>
-                                </div>
-                            </div>
-                            
-                            <div class="setting-item">
-                                <div class="setting-info">
-                                    <div class="setting-title">เสียงการแจ้งเตือน</div>
-                                    <div class="setting-desc">เปิดเสียงเมื่อมีการแจ้งเตือนใหม่</div>
-                                </div>
-                                <div class="setting-control">
-                                    <label class="switch">
-                                        <input type="checkbox">
-                                        <span class="slider"></span>
-                                    </label>
-                                </div>
-                            </div>
-                            
-                            <div class="setting-item">
-                                <div class="setting-info">
-                                    <div class="setting-title">ความถี่ในการแจ้งเตือน</div>
-                                    <div class="setting-desc">กำหนดความถี่ในการแจ้งเตือน</div>
-                                </div>
-                                <div class="setting-control">
-                                    <select class="select-control">
-                                        <option>บ่อย</option>
-                                        <option selected>ปานกลาง</option>
-                                        <option>นานๆ ครั้ง</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
+                            <i class="fas fa-chevron-right notification-link-arrow"></i>
+                        </a>
                     </div>
                     
                     <div class="settings-category">

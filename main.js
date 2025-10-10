@@ -1,5 +1,22 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
+
+function createWindow() {
+  const mainWindow = new BrowserWindow({
+    width: 800,
+    height: 600,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      webSecurity: true,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  });
+  mainWindow.loadFile('public/dashboard.html');
+  mainWindow.webContents.openDevTools();
+}
+
+app.whenReady().then(createWindow);
 const { spawn } = require('child_process');
 
 let mainWindow;

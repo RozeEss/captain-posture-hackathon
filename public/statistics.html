@@ -6,7 +6,59 @@
     <title>สถิติ - SmartMonitoring</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    
+    <script type="module">
+        // Firebase Configuration (Using compat for simplicity)
+        const firebaseConfig = {
+            apiKey: "AIzaSyA5lW9fokgO9tXuwZpfnTvDU777gdr-yGM",
+            authDomain: "captain-posture-hackathon.firebaseapp.com",
+            projectId: "captain-posture-hackathon",
+            storageBucket: "captain-posture-hackathon.firebasestorage.app",
+            messagingSenderId: "70445016535",
+            appId: "1:70445016535:web:d6238aa72a53f5cc8b1792"
+        };
+
+        let db = null;
+        let auth = null;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            auth = firebase.auth();
+        } catch (error) {
+            console.error('❌ Firebase initialization failed:', error);
+        }
+
+        window.userId = null;
+        window.db = db;
+        
+        if (auth) {
+            auth.signInAnonymously()
+                .then((userCredential) => {
+                    window.userId = userCredential.user.uid;
+                    console.log('✅ User authenticated for statistics:', window.userId);
+                    
+                    if (window.statisticsManager) {
+                        window.statisticsManager.loadStatistics();
+                    }
+                })
+                .catch((error) => {
+                    console.error('❌ Auth error:', error);
+                    if (window.statisticsManager) {
+                        window.statisticsManager.loadStatistics();
+                    }
+                });
+        } else {
+             if (window.statisticsManager) {
+                window.statisticsManager.loadStatistics();
+            }
+        }
+    </script>
     <style>
+        /* CSS เดิมทั้งหมด */
         :root {
             --primary: #e63946;
             --primary-light: #f28482;
@@ -20,7 +72,6 @@
             --warning: #f4a261;
             --danger: #e76f51;
             
-            /* Light theme (default) */
             --bg-primary: #f8f9fa;
             --bg-secondary: #ffffff;
             --text-primary: #1d3557;
@@ -365,19 +416,22 @@
             color: var(--danger);
         }
         
+        /* 🔥 NEW: Real Chart Containers */
         .charts-container {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            /* 🔥 FIX: เพิ่มระยะห่างระหว่างกราฟ */
+            gap: 30px; 
             margin-bottom: 30px;
         }
         
         .chart-card {
-            background: var(--bg-primary);
-            border-radius: 15px;
+            background: var(--bg-secondary);
+            border-radius: 20px; /* เพิ่มความโค้งมนเล็กน้อย */
             padding: 20px;
+            box-shadow: var(--card-shadow);
             border: 1px solid var(--border-color);
-            height: 300px;
+            height: 350px; /* เพิ่มความสูงของ card */
             display: flex;
             flex-direction: column;
         }
@@ -412,21 +466,25 @@
             border-radius: 50%;
         }
         
-        .chart-placeholder {
+        .chart-container {
             flex: 1;
-            background: rgba(230, 57, 70, 0.1);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-secondary);
-            font-weight: 600;
+            position: relative;
+            /* 🔥 FIX: เพิ่มความสูงและความกว้างเริ่มต้นเพื่อป้องกัน Mess Up */
+            height: 250px; 
+            width: 100%;
+        }
+        
+        .chart-canvas {
+            width: 100% !important;
+            height: 100% !important;
         }
         
         .detail-stats {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            /* 🔥 FIX: เพิ่มระยะห่าง */
+            gap: 30px; 
+            margin-bottom: 30px;
         }
         
         .detail-card {
@@ -473,26 +531,23 @@
         .progress-fill {
             height: 100%;
             border-radius: 4px;
+            transition: width 0.5s ease-in-out;
         }
         
         .progress-posture {
             background: var(--primary);
-            width: 65%;
         }
         
         .progress-eye {
             background: var(--warning);
-            width: 45%;
         }
         
         .progress-break {
             background: var(--success);
-            width: 75%;
         }
         
         .progress-slouch {
             background: var(--danger);
-            width: 35%;
         }
         
         .summary-grid {
@@ -561,6 +616,129 @@
             border-bottom: none;
         }
         
+        /* Backend Status Styles */
+        .backend-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .status-connected {
+            background: var(--success);
+            color: white;
+        }
+        
+        .status-disconnected {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .status-connecting {
+            background: var(--warning);
+            color: white;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Session Status */
+        .session-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .session-active {
+            background: var(--success);
+            color: white;
+        }
+        
+        .session-inactive {
+            background: var(--gray);
+            color: white;
+        }
+
+        /* Loading States */
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .data-loading {
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        /* 🔥 NEW: Export Section - Hidden */
+        .export-section {
+            display: none; 
+            background: linear-gradient(135deg, rgba(42, 157, 143, 0.1) 0%, rgba(233, 196, 106, 0.1) 100%);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        /* 🔥 NEW: Achievement Badges */
+        .achievement-badges {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .badge-gold {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #000;
+        }
+
+        .badge-silver {
+            background: linear-gradient(45deg, #C0C0C0, #A0A0A0);
+            color: #000;
+        }
+
+        .badge-bronze {
+            background: linear-gradient(45deg, #CD7F32, #A0522D);
+            color: #fff;
+        }
+
         @media (max-width: 1000px) {
             .dashboard {
                 grid-template-columns: 1fr;
@@ -594,6 +772,10 @@
                 flex-wrap: wrap;
                 justify-content: center;
             }
+
+            .export-buttons {
+                flex-direction: column;
+            }
         }
     </style>
 </head>
@@ -618,6 +800,14 @@
                         <i class="fas fa-moon" id="themeIcon"></i>
                     </div>
                     <span id="themeText">โหมดกลางคืน</span>
+                </div>
+                <div class="backend-status status-connecting" id="backendStatus">
+                    <div class="loading-spinner"></div>
+                    <span>กำลังเชื่อมต่อ...</span>
+                </div>
+                <div class="session-status session-inactive" id="sessionStatus">
+                    <i class="fas fa-pause"></i>
+                    <span>ไม่มีการบันทึก</span>
                 </div>
                 <button class="btn btn-outline">ออกจากระบบ</button>
             </div>
@@ -671,51 +861,53 @@
                 <div class="content-section">
                     <div class="section-header">
                         <h2 class="section-title">ภาพรวมสถิติ</h2>
-                        <div class="current-period">1-7 ธันวาคม 2023</div>
+                        <div class="current-period" id="currentPeriod">
+                            <span>กำลังโหลด...</span>
+                            <div class="loading-spinner data-loading" id="dataLoading"></div>
+                        </div>
                     </div>
                     
                     <div class="time-filter">
-                        <button class="time-btn active">วันนี้</button>
-                        <button class="time-btn">7 วัน</button>
-                        <button class="time-btn">30 วัน</button>
-                        <button class="time-btn">3 เดือน</button>
-                        <button class="time-btn">กำหนดเอง</button>
+                        <button class="time-btn active" data-period="today">วันนี้</button>
+                        <button class="time-btn" data-period="7days">7 วัน</button>
+                        <button class="time-btn" data-period="30days">30 วัน</button>
+                        <button class="time-btn" data-period="all">ทั้งหมด</button>
                     </div>
                     
                     <div class="stats-highlights">
                         <div class="stat-card">
                             <div class="stat-icon"><i class="fas fa-chair"></i></div>
                             <div class="stat-title">เวลานั่งทั้งหมด</div>
-                            <div class="stat-value">5.2<span style="font-size: 1rem;">ชม.</span></div>
-                            <div class="stat-comparison stat-negative">
-                                <i class="fas fa-arrow-up"></i> 12% จากสัปดาห์ที่แล้ว
+                            <div class="stat-value" id="totalSittingTime">--</div>
+                            <div class="stat-comparison" id="sittingComparison">
+                                <i class="fas fa-minus"></i> --
                             </div>
                         </div>
                         
                         <div class="stat-card">
                             <div class="stat-icon"><i class="fas fa-running"></i></div>
                             <div class="stat-title">การพักเบรก</div>
-                            <div class="stat-value">78%</div>
-                            <div class="stat-comparison stat-positive">
-                                <i class="fas fa-arrow-up"></i> 8% จากสัปดาห์ที่แล้ว
+                            <div class="stat-value" id="breakStats">--</div>
+                            <div class="stat-comparison" id="breakComparison">
+                                <i class="fas fa-minus"></i> --
                             </div>
                         </div>
                         
                         <div class="stat-card">
-                            <div class="stat-icon"><i class="fas fa-posture"></i></div>
+                            <div class="stat-icon"><i class="fas fa-user-check"></i></div>
                             <div class="stat-title">ท่าทางที่ดี</div>
-                            <div class="stat-value">62%</div>
-                            <div class="stat-comparison stat-positive">
-                                <i class="fas fa-arrow-up"></i> 5% จากสัปดาห์ที่แล้ว
+                            <div class="stat-value" id="goodPostureStats">--%</div>
+                            <div class="stat-comparison" id="postureComparison">
+                                <i class="fas fa-minus"></i> --
                             </div>
                         </div>
                         
                         <div class="stat-card">
                             <div class="stat-icon"><i class="fas fa-eye"></i></div>
                             <div class="stat-title">สุขภาพสายตา</div>
-                            <div class="stat-value">48%</div>
-                            <div class="stat-comparison stat-negative">
-                                <i class="fas fa-arrow-down"></i> 3% จากสัปดาห์ที่แล้ว
+                            <div class="stat-value" id="eyeHealthStats">--%</div>
+                            <div class="stat-comparison" id="eyeComparison">
+                                <i class="fas fa-minus"></i> --
                             </div>
                         </div>
                     </div>
@@ -739,8 +931,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="chart-placeholder">
-                                กราฟแสดงท่าทางการนั่งรายสัปดาห์
+                            <div class="chart-container">
+                                <canvas id="postureChart" class="chart-canvas"></canvas>
                             </div>
                         </div>
                         
@@ -762,8 +954,28 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="chart-placeholder">
-                                กราฟแสดงการพักสายตารายวัน
+                            <div class="chart-container">
+                                <canvas id="eyeChart" class="chart-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">แนวโน้มท่าทางรายชั่วโมง</div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="hourlyTrendChart" class="chart-canvas"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">เปรียบเทียบรายวัน</div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="dailyComparisonChart" class="chart-canvas"></canvas>
                             </div>
                         </div>
                     </div>
@@ -775,32 +987,35 @@
                             <div class="progress-item">
                                 <div class="progress-header">
                                     <div class="progress-label">ท่าทางที่ดี</div>
-                                    <div class="progress-value">65%</div>
+                                    <div class="progress-value" id="goodPostureValue">--%</div>
                                 </div>
                                 <div class="progress-bar">
-                                    <div class="progress-fill progress-posture"></div>
+                                    <div class="progress-fill progress-posture" id="goodPostureBar" style="width: 0%;"></div>
                                 </div>
                             </div>
                             
                             <div class="progress-item">
                                 <div class="progress-header">
                                     <div class="progress-label">ท่าทางปานกลาง</div>
-                                    <div class="progress-value">45%</div>
+                                    <div class="progress-value" id="mediumPostureValue">--%</div>
                                 </div>
                                 <div class="progress-bar">
-                                    <div class="progress-fill progress-eye"></div>
+                                    <div class="progress-fill progress-eye" id="mediumPostureBar" style="width: 0%;"></div>
                                 </div>
                             </div>
                             
                             <div class="progress-item">
                                 <div class="progress-header">
                                     <div class="progress-label">หลังค่อม</div>
-                                    <div class="progress-value">35%</div>
+                                    <div class="progress-value" id="badPostureValue">--%</div>
                                 </div>
                                 <div class="progress-bar">
-                                    <div class="progress-fill progress-slouch"></div>
+                                    <div class="progress-fill progress-slouch" id="badPostureBar" style="width: 0%;"></div>
                                 </div>
                             </div>
+
+                            <div class="achievement-badges" id="postureBadges">
+                                </div>
                         </div>
                         
                         <div class="detail-card">
@@ -809,64 +1024,89 @@
                             <div class="progress-item">
                                 <div class="progress-header">
                                     <div class="progress-label">การพักเบรก</div>
-                                    <div class="progress-value">75%</div>
+                                    <div class="progress-value" id="breakProgressValue">--%</div>
                                 </div>
                                 <div class="progress-bar">
-                                    <div class="progress-fill progress-break"></div>
+                                    <div class="progress-fill progress-break" id="breakProgressBar" style="width: 0%;"></div>
                                 </div>
                             </div>
                             
                             <div class="progress-item">
                                 <div class="progress-header">
                                     <div class="progress-label">การยืดกล้ามเนื้อ</div>
-                                    <div class="progress-value">60%</div>
+                                    <div class="progress-value" id="stretchProgressValue">--%</div>
                                 </div>
                                 <div class="progress-bar">
-                                    <div class="progress-fill progress-posture" style="width: 60%;"></div>
+                                    <div class="progress-fill progress-posture" id="stretchProgressBar" style="width: 0%;"></div>
                                 </div>
                             </div>
                             
                             <div class="progress-item">
                                 <div class="progress-header">
                                     <div class="progress-label">การพักสายตา</div>
-                                    <div class="progress-value">40%</div>
+                                    <div class="progress-value" id="eyeBreakProgressValue">--%</div>
                                 </div>
                                 <div class="progress-bar">
-                                    <div class="progress-fill progress-eye" style="width: 40%;"></div>
+                                    <div class="progress-fill progress-eye" id="eyeBreakProgressBar" style="width: 0%;"></div>
                                 </div>
                             </div>
+
+                            <div class="achievement-badges" id="healthBadges">
+                                </div>
                         </div>
                     </div>
                     
                     <div class="summary-grid">
                         <div class="summary-item">
-                            <div class="summary-value">6.2<span style="font-size: 1rem;">ชม.</span></div>
+                            <div class="summary-value" id="avgSittingTime">--</div>
                             <div class="summary-label">เวลานั่งเฉลี่ยต่อวัน</div>
                         </div>
                         
                         <div class="summary-item">
-                            <div class="summary-value">4.5</div>
+                            <div class="summary-value" id="avgAlerts">--</div>
                             <div class="summary-label">การแจ้งเตือนเฉลี่ยต่อวัน</div>
                         </div>
                         
                         <div class="summary-item">
-                            <div class="summary-value">72%</div>
+                            <div class="summary-value" id="responseRate">--%</div>
                             <div class="summary-label">การตอบสนองต่อการแจ้งเตือน</div>
                         </div>
                         
                         <div class="summary-item">
-                            <div class="summary-value">3.8</div>
+                            <div class="summary-value" id="avgBreaks">--</div>
                             <div class="summary-label">การพักเบรกเฉลี่ยต่อวัน</div>
                         </div>
                     </div>
                     
+                    <div class="detail-card">
+                        <div class="detail-title">ข้อมูล Session ปัจจุบัน</div>
+                        <div class="progress-item">
+                            <div class="progress-header">
+                                <div class="progress-label">ระยะเวลาปัจจุบัน</div>
+                                <div class="progress-value" id="currentSessionTime">--</div>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill progress-posture" id="currentSessionBar" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-header">
+                                <div class="progress-label">ท่าทางที่ดีใน Session นี้</div>
+                                <div class="progress-value" id="currentSessionPosture">--%</div>
+                            </div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-header">
+                                <div class="progress-label">การแจ้งเตือนใน Session นี้</div>
+                                <div class="progress-value" id="currentSessionAlerts">-- ครั้ง</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="recommendation-section">
                         <div class="recommendation-title">คำแนะนำจากสถิติ</div>
-                        <ul class="recommendation-list">
-                            <li>คุณมีแนวโน้มนั่งทำงานต่อเนื่องเป็นเวลานาน ลองตั้งเป้าหมายพักทุก 45 นาที</li>
-                            <li>อัตราการพักสายตาของคุณต่ำกว่าค่าเฉลี่ย 30% ลองใช้เทคนิค 20-20-20 (ทุก 20 นาที มองสิ่งที่อยู่ไกล 20 ฟุต เป็นเวลา 20 วินาที)</li>
-                            <li>ท่าทางการนั่งของคุณดีขึ้น 5% จากสัปดาห์ที่แล้ว ทำได้ดีมาก!</li>
-                            <li>เวลานั่งรวมต่อวันเพิ่มขึ้น 12% จากสัปดาห์ที่แล้ว ซึ่งอาจส่งผลต่อสุขภาพในระยะยาว</li>
+                        <ul class="recommendation-list" id="statisticsRecommendations">
+                            <li>กำลังโหลดคำแนะนำ...</li>
                         </ul>
                     </div>
                 </div>
@@ -875,13 +1115,637 @@
     </div>
 
     <script>
-        // Theme toggle functionality
+    // 🔥 ENHANCED: Professional Statistics Manager
+    class StatisticsManager {
+        constructor() {
+            this.backendUrl = 'http://localhost:5000';
+            this.isConnected = false;
+            this.currentPeriod = 'today';
+            this.isLoading = false;
+            this.charts = {};
+            this.lastSummary = null;
+            this.dailyGoals = {
+                good_posture_time: 7200, // 2 hours
+                breaks_taken: 8,
+                screen_time_limit: 28800 // 8 hours
+            };
+            this.retryAttempt = 0; // NEW: Retry counter
+            this.loadInterval = null; // NEW: Polling Interval ID
+        }
+
+        // 🔥 RESTORED: Check Backend Status Method
+        async checkBackendStatus() {
+            try {
+                const response = await fetch(`${this.backendUrl}/status`, { signal: AbortSignal.timeout(1500) });
+                if (response.ok) {
+                    this.updateConnectionStatus('connected', 'เชื่อมต่อแล้ว');
+                    return true;
+                }
+            } catch (error) {
+                this.updateConnectionStatus('disconnected', 'ไม่ได้เชื่อมต่อ');
+            }
+            return false;
+        }
+
+        initializeCharts() {
+            if (this.charts.posture) return; 
+
+            this.initializePostureChart();
+            this.initializeEyeChart();
+            this.initializeHourlyTrendChart();
+            this.initializeDailyComparisonChart();
+            
+            window.addEventListener('resize', () => {
+                Object.values(this.charts).forEach(chart => {
+                    setTimeout(() => chart.resize(), 100);
+                });
+            });
+        }
+
+        initializePostureChart() {
+            const ctx = document.getElementById('postureChart').getContext('2d');
+            this.charts.posture = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['ท่าทางดี', 'ปานกลาง', 'ต้องปรับปรุง'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: [
+                            '#e63946',
+                            '#f4a261', 
+                            '#e76f51'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${Number(context.parsed).toFixed(1)}%`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        initializeEyeChart() {
+            const ctx = document.getElementById('eyeChart').getContext('2d');
+            this.charts.eye = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์', 'อาทิตย์'],
+                    datasets: [{
+                        label: 'พักตามกำหนด',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: '#2a9d8f'
+                    }, {
+                        label: 'พักบ้าง',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: '#f4a261'
+                    }, {
+                        label: 'พักไม่เพียงพอ',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: '#e76f51'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        initializeHourlyTrendChart() {
+            const ctx = document.getElementById('hourlyTrendChart').getContext('2d');
+            this.charts.hourlyTrend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'ท่าทางดี (%)',
+                        data: [],
+                        borderColor: '#e63946',
+                        backgroundColor: 'rgba(230, 57, 70, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'การแจ้งเตือน',
+                        data: [],
+                        borderColor: '#f4a261',
+                        backgroundColor: 'transparent',
+                        tension: 0.4,
+                        borderDash: [5, 5],
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'ท่าทางดี (%)'
+                            }
+                        },
+                        y1: {
+                            position: 'right',
+                            beginAtZero: true,
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' ครั้ง';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'การแจ้งเตือน'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        initializeDailyComparisonChart() {
+            const ctx = document.getElementById('dailyComparisonChart').getContext('2d');
+            this.charts.dailyComparison = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['ท่าทาง', 'การพักเบรก', 'สุขภาพสายตา', 'การตอบสนอง', 'ความสม่ำเสมอ'],
+                    datasets: [{
+                        label: 'วันนี้',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(230, 57, 70, 0.2)',
+                        borderColor: '#e63946',
+                        pointBackgroundColor: '#e63946'
+                    }, {
+                        label: 'ค่าเฉลี่ย',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(42, 157, 143, 0.2)',
+                        borderColor: '#2a9d8f',
+                        pointBackgroundColor: '#2a9d8f'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                backdropColor: 'rgba(0,0,0,0)',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        updateCharts(data) {
+            // Update posture chart (Doughnut)
+            if (this.charts.posture) {
+                const goodPercentage = Number(data.good_posture_percentage) || 0;
+                const deviation = Number(data.posture_deviation) || 0;
+                
+                let badPercentage = 0;
+                let mediumPercentage = 0;
+                
+                if (deviation > 30) { 
+                    badPercentage = Math.min(100, deviation - 30);
+                    mediumPercentage = Math.max(0, 30);
+                } else if (deviation > 10) { 
+                    mediumPercentage = deviation;
+                }
+                
+                const currentGood = Math.max(0, 100 - mediumPercentage - badPercentage);
+
+                this.charts.posture.data.datasets[0].data = [currentGood.toFixed(1), mediumPercentage.toFixed(1), badPercentage.toFixed(1)];
+                this.charts.posture.update('none'); 
+            }
+
+            // Update Hourly Trend (Line/Bar)
+            if (this.charts.hourlyTrend && data.hourly_data) {
+                const hourlyData = data.hourly_data;
+                const labels = hourlyData.map(item => item.hour);
+                const postureData = hourlyData.map(item => Number(item.good_posture_percentage) || 0);
+                const alertData = hourlyData.map(item => Number(item.breaks_taken));
+                
+                this.charts.hourlyTrend.data.labels = labels;
+                this.charts.hourlyTrend.data.datasets[0].data = postureData;
+                this.charts.hourlyTrend.data.datasets[1].data = alertData;
+                this.charts.hourlyTrend.update();
+            }
+            
+            // Update Daily Comparison (Radar)
+            if (this.charts.dailyComparison && data.summary_data) {
+                const summary = data.summary_data;
+                const breaksTaken = Number(data.total_breaks) || 0; 
+                const responseRate = Number(summary.response_rate) || 0;
+                
+                const postureScore = Number(summary.good_posture_percentage) || 0; 
+                const breakScore = Math.min(100, (breaksTaken / this.dailyGoals.breaks_taken) * 100);
+                const eyeScore = Math.min(100, Number(data.eye_health_score) || 0);
+                const consistencyScore = 75;
+
+                this.charts.dailyComparison.data.datasets[0].data = [
+                    postureScore.toFixed(1),
+                    breakScore.toFixed(1),
+                    eyeScore.toFixed(1),
+                    responseRate.toFixed(1),
+                    consistencyScore.toFixed(1)
+                ];
+                
+                this.charts.dailyComparison.data.datasets[1].data = [70, 70, 80, 85, 75];
+                this.charts.dailyComparison.update();
+            }
+        }
+
+        updateAchievements(data) {
+            const postureBadges = document.getElementById('postureBadges');
+            const healthBadges = document.getElementById('healthBadges');
+            
+            if (!postureBadges || !healthBadges) return; 
+
+            postureBadges.innerHTML = '';
+            healthBadges.innerHTML = '';
+
+            const goodPosturePercentage = Number(data.good_posture_percentage) || 0;
+            const breakCount = Number(data.total_breaks) || 0;
+            const goodPostureTime = Number(data.good_posture_time) || 0;
+            const eyeHealthScore = Number(data.eye_health_score) || 0;
+
+            if (goodPosturePercentage >= 90) {
+                postureBadges.innerHTML += `<div class="badge badge-gold"><i class="fas fa-crown"></i> ท่าทางสมบูรณ์แบบ</div>`;
+            } else if (goodPosturePercentage >= 75) {
+                postureBadges.innerHTML += `<div class="badge badge-silver"><i class="fas fa-medal"></i> ท่าทางดีเยี่ยม</div>`;
+            }
+
+            if (goodPostureTime > 3600) {
+                postureBadges.innerHTML += `<div class="badge badge-bronze"><i class="fas fa-fire"></i> ต่อเนื่อง 1 ชม.</div>`;
+            }
+
+            if (breakCount >= this.dailyGoals.breaks_taken) {
+                healthBadges.innerHTML += `<div class="badge badge-gold"><i class="fas fa-heart"></i> พักเบรกถึงเป้า</div>`;
+            }
+
+            if (eyeHealthScore >= 80) {
+                healthBadges.innerHTML += `<div class="badge badge-silver"><i class="fas fa-eye"></i> สุขภาพสายตาดี</div>`;
+            }
+        }
+
+        setLoading(loading) {
+            this.isLoading = loading;
+            const loadingElement = document.getElementById('dataLoading');
+            const mainContent = document.querySelector('.main-content');
+            
+            if (mainContent) {
+                 mainContent.classList.toggle('loading', loading);
+            }
+            if (loadingElement) {
+                loadingElement.style.display = loading ? 'inline-block' : 'none';
+            }
+            
+            // 🔥 FIX: หากโหลดอยู่ ให้แสดงข้อความที่เหมาะสมใน Highlights (ป้องกัน --% ค้าง)
+            if (loading) {
+                const elements = ['totalSittingTime', 'breakStats', 'goodPostureStats', 'eyeHealthStats', 
+                                  'avgSittingTime', 'avgAlerts', 'responseRate', 'avgBreaks', 
+                                  'currentSessionTime', 'currentSessionPosture', 'currentSessionAlerts'];
+                elements.forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el) el.textContent = (id.includes('%')) ? '--%' : '--';
+                });
+                
+                // Reset Progress Bars
+                const progressBars = document.querySelectorAll('.progress-fill');
+                progressBars.forEach(bar => {
+                    bar.style.width = '0%';
+                });
+            }
+        }
+
+        formatTime(seconds) {
+            if (seconds === undefined || seconds === null || seconds < 1) return '--';
+            const totalMinutes = Math.round(seconds / 60);
+            
+            if (totalMinutes < 60) {
+                return `${totalMinutes} นาที`;
+            } else {
+                const hours = Math.floor(totalMinutes / 60);
+                const mins = totalMinutes % 60;
+                return mins > 0 ? `${hours} ชม. ${mins} นาที` : `${hours} ชม.`;
+            }
+        }
+
+        updateConnectionStatus(status, message) {
+            const statusElement = document.getElementById('backendStatus');
+            const sessionStatus = document.getElementById('sessionStatus');
+            
+            statusElement.className = `backend-status status-${status}`;
+            
+            if (status === 'connected') {
+                statusElement.innerHTML = `<i class="fas fa-check"></i><span>${message}</span>`;
+                this.isConnected = true;
+            } else if (status === 'disconnected') {
+                statusElement.innerHTML = `<i class="fas fa-times"></i><span>${message}</span>`;
+                this.isConnected = false;
+            } else {
+                statusElement.innerHTML = `<div class="loading-spinner"></div><span>${message}</span>`;
+            }
+            
+            if (sessionStatus) {
+                sessionStatus.textContent = this.isConnected ? 'พร้อมใช้งาน' : 'ไม่มีการเชื่อมต่อ';
+                sessionStatus.className = `session-status ${this.isConnected ? 'session-paused' : 'session-inactive'}`;
+            }
+        }
+
+        async loadFromBackend() {
+            if (!this.isConnected) {
+                 this.setLoading(false);
+                 return;
+            }
+            
+            const fetchWithRetry = async (url, defaultValue, maxRetries = 3) => {
+                for (let i = 0; i < maxRetries; i++) {
+                    try {
+                        const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+                        if (response.ok) return await response.json();
+                    } catch (e) {
+                        await new Promise(resolve => setTimeout(resolve, 500)); 
+                    }
+                }
+                return defaultValue;
+            };
+
+            try {
+                // Fetch data streams
+                const periodData = await fetchWithRetry(`${this.backendUrl}/statistics/period?period=${this.currentPeriod}`, {});
+                const summaryData = await fetchWithRetry(`${this.backendUrl}/statistics/summary`, {});
+                const goals = await fetchWithRetry(`${this.backendUrl}/goals`, this.dailyGoals); // Fetch goals
+                const hourlyData = await fetchWithRetry(`${this.backendUrl}/statistics/hourly`, []);
+                const dailyData = await fetchWithRetry(`${this.backendUrl}/statistics/daily`, []);
+                
+                this.dailyGoals = goals; // Update goals from backend
+
+                const combinedData = {
+                    ...periodData,
+                    summary_data: summaryData,
+                    hourly_data: hourlyData,
+                    daily_data: dailyData,
+                };
+                
+                // ตรวจสอบว่ามีข้อมูลหลักสำหรับการแสดงผลหรือไม่
+                if (Number(periodData.total_sitting_time) === 0 && Number(summaryData.total_session_minutes) === 0) {
+                     this.showErrorMessage("Backend is connected but returned empty session data. Start monitoring.");
+                     this.setLoading(false);
+                     return;
+                }
+
+                this.updateHighlights(combinedData);
+                this.updateProgressBars(combinedData);
+                this.updateSummaryGrid(summaryData);
+                this.updateCharts(combinedData);
+                this.updateAchievements(combinedData);
+                this.updateRecommendations(combinedData);
+                this.lastSummary = summaryData; 
+                
+            } catch (error) {
+                console.error('❌ Error loading from Backend:', error);
+                this.showErrorMessage('ไม่สามารถโหลดข้อมูลสถิติได้');
+            } finally {
+                this.setLoading(false);
+            }
+        }
+
+        updateHighlights(data) {
+            const totalSittingSec = Number(data.total_sitting_time) || 0; 
+            const totalBreaks = Number(data.total_breaks) || 0;
+            const goodPosturePercentage = Number(data.good_posture_percentage) || 0;
+            const eyeHealthScore = Number(data.eye_health_score) || 0;
+
+            document.getElementById('totalSittingTime').textContent = this.formatTime(totalSittingSec);
+            document.getElementById('goodPostureStats').textContent = `${goodPosturePercentage.toFixed(1)}%`;
+            document.getElementById('breakStats').textContent = `${totalBreaks} ครั้ง`;
+            document.getElementById('eyeHealthStats').textContent = `${eyeHealthScore.toFixed(0)}%`;
+            
+            document.getElementById('sittingComparison').innerHTML = `<i class="fas fa-minus"></i> เทียบกับช่วงก่อนหน้า`;
+            document.getElementById('breakComparison').innerHTML = `<i class="fas fa-minus"></i> เทียบกับช่วงก่อนหน้า`;
+            document.getElementById('postureComparison').innerHTML = `<i class="fas fa-minus"></i> เทียบกับช่วงก่อนหน้า`;
+            document.getElementById('eyeComparison').innerHTML = `<i class="fas fa-minus"></i> เทียบกับช่วงก่อนหน้า`;
+            document.getElementById('currentPeriod').innerHTML = `<span>สถิติสำหรับ: ${this.getPeriodName()}</span>`;
+        }
+
+        updateProgressBars(data) {
+            const summary = data.summary_data;
+            if (!summary || !summary.goal_progress || summary.goal_progress.breaks === undefined) return;
+
+            const goalProgress = summary.goal_progress;
+            
+            // Posture Progress 
+            const goodPosturePercentage = Number(data.good_posture_percentage) || 0;
+            
+            const good = Math.max(0, goodPosturePercentage);
+            const bad = Math.max(0, 100 - good);
+            const medium = Math.max(0, Math.min(40, bad));
+            const slouch = Math.max(0, bad - medium);
+
+            const updateBar = (id, value) => {
+                const element = document.getElementById(id);
+                const val = (value === undefined || value === null || isNaN(value)) ? 0 : value;
+                const textVal = (value === undefined || value === null || isNaN(value)) ? '--' : `${val.toFixed(0)}%`;
+                
+                if (element) {
+                    element.textContent = textVal;
+                }
+                
+                const bar = document.getElementById(id.replace('Value', 'Bar'));
+                if (bar) {
+                    const widthValue = Math.min(100, val);
+                    bar.style.width = `${widthValue.toFixed(0)}%`;
+                }
+            };
+            
+            updateBar('goodPostureValue', good);
+            updateBar('mediumPostureValue', medium);
+            updateBar('badPostureValue', slouch);
+
+            // Compliance Progress
+            updateBar('breakProgressValue', Number(goalProgress.breaks));
+            updateBar('stretchProgressValue', Number(goalProgress.breaks) * 12); 
+            updateBar('eyeBreakProgressValue', 100 - Number(goalProgress.screen_time)); 
+            
+            // Session Info
+            const currentSessionTimeSec = Number(data.total_sitting_time) || 0; 
+            document.getElementById('currentSessionTime').textContent = this.formatTime(currentSessionTimeSec);
+            document.getElementById('currentSessionPosture').textContent = `${Number(summary.good_posture_percentage).toFixed(1)}%`;
+            document.getElementById('currentSessionAlerts').textContent = `${Number(summary.avg_alerts)} ครั้ง`;
+            
+            const sessionProgress = currentSessionTimeSec > 0 ? Math.min(100, (currentSessionTimeSec / 3600) * 10) : 0; 
+            const bar = document.getElementById('currentSessionBar');
+            if (bar) bar.style.width = `${sessionProgress.toFixed(0)}%`;
+
+        }
+        
+        updateSummaryGrid(summary) {
+            document.getElementById('avgSittingTime').textContent = `${Number(summary.avg_sitting_time).toFixed(1)} ชม.`;
+            document.getElementById('avgAlerts').textContent = `${Number(summary.avg_alerts)} ครั้ง`;
+            document.getElementById('responseRate').textContent = `${Number(summary.response_rate).toFixed(0)}%`;
+            document.getElementById('avgBreaks').textContent = `${Number(summary.avg_breaks)} ครั้ง`;
+        }
+
+        updateRecommendations(data) {
+             const list = document.getElementById('statisticsRecommendations');
+             if (!list) return;
+
+             const summary = data.summary_data;
+             const recs = [];
+             
+             if (Number(summary.good_posture_percentage) < 70) {
+                 recs.push('ท่าทางดีต่ำกว่า 70%: ควรตั้งค่าท่าทางพื้นฐานใหม่ หรือเพิ่มความถี่ในการยืดหลังและไหล่');
+             }
+             if (Number(summary.avg_breaks) < 5) {
+                 recs.push(`พักเบรกน้อยกว่า 5 ครั้งต่อวัน: ตั้งเวลาแจ้งเตือนให้ลุกขึ้นทุก ${Math.round(Number(summary.total_session_minutes) / 5)} นาที`);
+             }
+             if (Number(summary.response_rate) < 80) {
+                 recs.push('อัตราการตอบสนองต่อการแจ้งเตือนต่ำ: พยายามปฏิบัติตามคำแนะนำของ AI ทันทีเพื่อปรับปรุงพฤติกรรม');
+             }
+             if (Number(data.eye_health_score) < 70) {
+                 recs.push('สุขภาพสายตาต่ำ: ใช้กฎ 20-20-20 สม่ำเสมอ และเพิ่มแสงสว่างในพื้นที่ทำงาน');
+             }
+
+             if (recs.length === 0) {
+                 recs.push('ยอดเยี่ยม! สถิติทั้งหมดของคุณอยู่ในเกณฑ์ดีเยี่ยม');
+             }
+             
+             list.innerHTML = recs.map(r => `<li>${r}</li>`).join('');
+        }
+        
+        getPeriodName() {
+            switch (this.currentPeriod) {
+                case 'today': return 'วันนี้';
+                case 'week': return '7 วันที่ผ่านมา';
+                case 'month': return '30 วันที่ผ่านมา';
+                case 'all': return 'ทั้งหมด';
+                default: return 'วันนี้';
+            }
+        }
+
+        async loadStatistics() {
+            this.setLoading(true);
+            
+            // NEW: Check connectivity before starting fetch attempts
+            if (!(await this.checkBackendStatus()) && this.retryAttempt < 3) {
+                 this.retryAttempt++;
+                 console.log(`❌ Backend disconnected. Retrying in 2s (Attempt ${this.retryAttempt}/3)`);
+                 setTimeout(() => this.loadStatistics(), 2000);
+                 return;
+            } else if (!this.isConnected) {
+                 this.setLoading(false);
+                 this.showErrorMessage("❌ ไม่สามารถเชื่อมต่อ Backend ได้ กรุณาตรวจสอบ server.");
+                 return;
+            }
+            
+            try {
+                if (Object.keys(this.charts).length === 0) {
+                    this.initializeCharts();
+                }
+                
+                await this.loadFromBackend();
+                
+            } catch (error) {
+                console.error('❌ Error loading statistics:', error);
+            } finally {
+                this.setLoading(false);
+            }
+        }
+        
+        setupExportFunctionality() {
+            // ลบการเรียกใช้ฟังก์ชัน Export ทั้งหมดออก
+        }
+        showErrorMessage(message) {
+            console.error(message);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('📊 DOM loaded - Initializing Statistics Manager...');
+        
+        window.statisticsManager = new StatisticsManager();
+        
+        if (!window.userId) { 
+        }
+
         const themeToggle = document.getElementById('themeToggle');
         const themeIcon = document.getElementById('themeIcon');
         const themeText = document.getElementById('themeText');
         const body = document.body;
         
-        // Check for saved theme preference or respect OS preference
         const savedTheme = localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         
@@ -907,70 +1771,29 @@
                 localStorage.setItem('theme', 'light');
             }
         });
-        
-        // Time filter buttons functionality
+
+        // Time filter functionality
         const timeButtons = document.querySelectorAll('.time-btn');
         timeButtons.forEach(button => {
             button.addEventListener('click', () => {
                 timeButtons.forEach(btn => btn.classList.remove('active'));
                 button.classList.add('active');
-                
-                // Update the current period text
-                const periodText = document.querySelector('.current-period');
-                if (button.textContent === 'วันนี้') {
-                    periodText.textContent = '1-7 ธันวาคม 2023';
-                } else if (button.textContent === '7 วัน') {
-                    periodText.textContent = '25 พฤศจิกายน - 1 ธันวาคม 2023';
-                } else if (button.textContent === '30 วัน') {
-                    periodText.textContent = '1-30 พฤศจิกายน 2023';
-                } else if (button.textContent === '3 เดือน') {
-                    periodText.textContent = 'กันยายน - พฤศจิกายน 2023';
+                window.statisticsManager.currentPeriod = button.dataset.period;
+                window.statisticsManager.loadStatistics();
+            });
+        });
+
+        // Menu item click handler
+        const menuItems = document.querySelectorAll('.menu-item');
+        menuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                if (!this.querySelector('a')) {
+                    menuItems.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
                 }
             });
         });
-        
-        // Simple animation for stats
-        document.addEventListener('DOMContentLoaded', function() {
-            const statValues = document.querySelectorAll('.stat-value');
-            
-            statValues.forEach(stat => {
-                const originalText = stat.textContent;
-                
-                if (originalText.includes('ชม') || originalText.includes('%')) {
-                    return; // Skip animated counting for these values
-                }
-                
-                stat.textContent = '0';
-                
-                let counter = 0;
-                const target = parseInt(originalText);
-                const duration = 2000;
-                const steps = 100;
-                const increment = target / steps;
-                const stepTime = duration / steps;
-                
-                const timer = setInterval(() => {
-                    counter += increment;
-                    if (counter >= target) {
-                        stat.textContent = originalText;
-                        clearInterval(timer);
-                    } else {
-                        stat.textContent = Math.round(counter);
-                    }
-                }, stepTime);
-            });
-            
-            // Menu item click handler
-            const menuItems = document.querySelectorAll('.menu-item');
-            menuItems.forEach(item => {
-                item.addEventListener('click', function() {
-                    if (!this.querySelector('a')) { // Only if it's not a link
-                        menuItems.forEach(i => i.classList.remove('active'));
-                        this.classList.add('active');
-                    }
-                });
-            });
-        });
+    });
     </script>
 </body>
 </html>

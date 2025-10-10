@@ -2,11 +2,17 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartMonitoring - ระบบติดตามสุขภาพดิจิทัล</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <style>
+        /* Your existing CSS remains exactly the same */
         :root {
             --primary: #e63946;
             --primary-light: #f28482;
@@ -661,6 +667,65 @@
                 gap: 10px;
             }
         }
+
+        /* New styles for backend integration */
+        .backend-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .status-connected {
+            background: var(--success);
+            color: white;
+        }
+        
+        .status-disconnected {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .status-connecting {
+            background: var(--warning);
+            color: white;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .status-online {
+            background-color: var(--success);
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .status-offline {
+            background-color: var(--danger);
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
     </style>
 </head>
 <body class="light-mode">
@@ -672,7 +737,7 @@
             </div>
             
             <nav class="nav-links">
-                <a href="dashboard.html">แดชบอร์ด</a>
+                <a href="dashboard.html" class="active">แดชบอร์ด</a>
                 <a href="statistics.html">สถิติ</a>
                 <a href="notifications.html">การแจ้งเตือน</a>
                 <a href="settings.html">การตั้งค่า</a>
@@ -684,6 +749,10 @@
                         <i class="fas fa-moon" id="themeIcon"></i>
                     </div>
                     <span id="themeText">โหมดกลางคืน</span>
+                </div>
+                <div class="backend-status status-connecting" id="backendStatus">
+                    <div class="loading-spinner"></div>
+                    <span>กำลังเชื่อมต่อ...</span>
                 </div>
                 <button class="btn btn-outline">ออกจากระบบ</button>
             </div>
@@ -737,39 +806,39 @@
                 <div class="content-section">
                     <div class="section-header">
                         <h2 class="section-title">ภาพรวมวันนี้</h2>
-                        <div>20:50</div>
+                        <div id="currentTime">--:--</div>
                     </div>
                     
-                    <div class="stats-grid">
+                   <div class="stats-grid">
                         <div class="stat-card">
                             <div class="stat-title">เวลานั่งทั้งหมด</div>
-                            <div class="stat-value">1h 25m</div>
-                            <div class="stat-comparison stat-negative">
-                                <i class="fas fa-arrow-up"></i> 15% จากเมื่อวาน
+                            <div class="stat-value" id="sittingTime">--</div>
+                            <div class="stat-comparison stat-negative" id="sittingComparison">
+                                <i class="fas fa-arrow-up"></i> กำลังโหลด...
                             </div>
                         </div>
                         
                         <div class="stat-card">
                             <div class="stat-title">คุณภาพท่าทาง</div>
-                            <div class="stat-value">82%</div>
-                            <div class="stat-comparison stat-positive">
-                                <i class="fas fa-arrow-up"></i> 8% จากเมื่อวาน
+                            <div class="stat-value" id="postureQuality">--%</div>
+                            <div class="stat-comparison stat-positive" id="postureComparison">
+                                <i class="fas fa-arrow-up"></i> กำลังโหลด...
                             </div>
                         </div>
                         
                         <div class="stat-card">
                             <div class="stat-title">ความเมื่อยล้าสายตา</div>
-                            <div class="stat-value">38%</div>
-                            <div class="stat-comparison stat-positive">
-                                <i class="fas fa-arrow-down"></i> 12% จากเมื่อวาน
+                            <div class="stat-value" id="eyeStrain">--</div>
+                            <div class="stat-comparison stat-positive" id="eyeComparison">
+                                <i class="fas fa-arrow-down"></i> กำลังโหลด...
                             </div>
                         </div>
                         
                         <div class="stat-card">
                             <div class="stat-title">การพักเบรก</div>
-                            <div class="stat-value">4/6</div>
-                            <div class="stat-comparison stat-negative">
-                                <i class="fas fa-arrow-down"></i> ไม่ถึงเป้าหมาย 2 ครั้ง
+                            <div class="stat-value" id="breakStatus">--/--</div>
+                            <div class="stat-comparison stat-negative" id="breakComparison">
+                                <i class="fas fa-arrow-down"></i> กำลังโหลด...
                             </div>
                         </div>
                     </div>
@@ -777,7 +846,7 @@
                 
                 <div class="content-section">
                     <div class="section-header">
-                        <h2 class="section-title">พฤติกรรมในสัปดาห์นี้</h2>
+                        <h2 class="section-title">พฤติกรรมใน Session ปัจจุบัน</h2>
                     </div>
                     
                     <div class="weekly-stats">
@@ -785,24 +854,22 @@
                             <h3 class="weekly-title">ข้อมูลการใช้งาน</h3>
                             
                             <div class="data-item">
-                                <div class="data-label">เวลาการนั่ง</div>
-                                <div class="data-value">35 ชม.</div>
+                                <div class="data-label">เวลาการนั่งทั้งหมด</div>
+                                <div class="data-value" id="totalSittingTime">-- ชม.</div>
                             </div>
                             
                             <div class="data-item">
                                 <div class="data-label">เวลานั่งหลังค่อม</div>
-                                <div class="data-value">25 ชม.</div>
+                                <div class="data-value" id="slouchTime">-- ชม.</div>
                             </div>
                             
                             <div class="data-item">
                                 <div class="data-label">เวลาการใช้สายตา</div>
-                                <div class="data-value">20 ชม.</div>
+                                <div class="data-value" id="eyeUsageTime">-- ชม.</div>
                             </div>
                             
-                            <div class="data-description">
-                                เวลาในการนั่งของคุณในสัปดาห์อยู่ที่ 35 ชม. คุณมีช่วงเวลาที่นั่งหลังค่อมไป 25 ชม.
-                                และใช้สายตาไปที่ 20 ชม. เกินครึ่งของเวลาการนั่งทั้งหมดไปค่อนข้างมาก
-                                คุณสามารถดูท่าทางนั่งแนะนำได้ที่ข้างล่าง
+                            <div class="data-description" id="weeklyDescription">
+                                กำลังโหลดข้อมูลการใช้งานรายสัปดาห์...
                             </div>
                         </div>
                         
@@ -811,31 +878,31 @@
                             
                             <div class="recommendation-item">
                                 <div class="recommendation-header">
-                                    <div class="recommendation-label">เวลาการนั่งกับยืน</div>
-                                    <div class="recommendation-value">80%</div>
-                                </div>
-                                <div class="recommendation-text">
-                                    ลองยืนทุก 60 นาทีและยื드บริเวณบ่ากับไหล่
-                                </div>
-                            </div>
-                            
-                            <div class="recommendation-item">
-                                <div class="recommendation-header">
                                     <div class="recommendation-label">คุณภาพท่าทางในการนั่ง</div>
-                                    <div class="recommendation-value">60%</div>
+                                    <div class="recommendation-value" id="postureQualityWeekly">--%</div>
                                 </div>
-                                <div class="recommendation-text">
-                                    คุณสามารถดูคลิปวิธีการนั่งที่ถูกต้องได้เพื่อไม่ให้เกิด office syndrome
+                                <div class="recommendation-text" id="postureText">
+                                    กำลังโหลดคำแนะนำ...
                                 </div>
                             </div>
                             
                             <div class="recommendation-item">
                                 <div class="recommendation-header">
                                     <div class="recommendation-label">การใช้สายตา</div>
-                                    <div class="recommendation-value">40%</div>
+                                    <div class="recommendation-value" id="eyeUsageQuality">--%</div>
                                 </div>
-                                <div class="recommendation-text">
-                                    ควรพักสายทุก 30 นาทีโดยการหลับตาหรือมองหาสีเขียว
+                                <div class="recommendation-text" id="eyeText">
+                                    กำลังโหลดคำแนะนำ...
+                                </div>
+                            </div>
+
+                            <div class="recommendation-item">
+                                <div class="recommendation-header">
+                                    <div class="recommendation-label">อารมณ์</div>
+                                    <div class="recommendation-value" id="currentEmotion">--</div>
+                                </div>
+                                <div class="recommendation-text" id="emotionText">
+                                    กำลังโหลดคำแนะนำ...
                                 </div>
                             </div>
                         </div>
@@ -844,10 +911,8 @@
                     <div class="personal-recommendations">
                         <h3 class="personal-title">คำแนะนำส่วนบุคคล</h3>
                         
-                        <ul class="recommendation-list">
-                            <li>คุณนั่งต่อเนื่องเฉลี่ย 70 นาที/วัน ลองตั้งเป้าหมายพักทุก 50 นาทีดูไหม?</li>
-                            <li>คุณนั่งหลังค่อมบ่อยในช่วงบ่าย ลองยืดเส้นยืดสายด้วยท่า [ยืดบ่า] ระหว่างวัน</li>
-                            <li>สัปดาห์นี้คุณจ้องจอเฉลี่ย 8 ชั่วโมง พักสายตาน้อยกว่าสัปดาห์ที่แล้ว</li>
+                        <ul class="recommendation-list" id="personalRecommendations">
+                            <li>กำลังโหลดคำแนะนำส่วนบุคคล...</li>
                         </ul>
                     </div>
                 </div>
@@ -855,7 +920,7 @@
                 <div class="content-section">
                     <div class="section-header">
                         <h2 class="section-title">วิดีโอแนะนำเพื่อสุขภาพ</h2>
-                        <button class="btn btn-outline">ดูทั้งหมด</button>
+                        <button class="btn btn-outline"><a href="library.html" style="text-decoration: none; color: inherit;">ดูทั้งหมด</a></button>
                     </div>
                     
                     <div class="video-grid">
@@ -866,7 +931,7 @@
                             <div class="video-content">
                                 <h3 class="video-title">การยืดเหยียดร่างกายในออฟฟิศ</h3>
                                 <p class="video-desc">การยืดเหยียดง่ายๆ เพื่อบรรเทาอาการตึงจากการนั่งนาน</p>
-                                <a href="#" class="watch-btn">ดูเลย</a>
+                                <a href="library.html" class="watch-btn">ดูเลย</a>
                             </div>
                         </div>
                         
@@ -877,7 +942,7 @@
                             <div class="video-content">
                                 <h3 class="video-title">เทคนิคการผ่อนคลายดวงตา</h3>
                                 <p class="video-desc">ลดอาการเมื่อยล้าสายตาจากการจ้องหน้าจอด้วยแบบฝึกหัดง่ายๆ</p>
-                                <a href="#" class="watch-btn">ดูเลย</a>
+                            <a href="library.html" class="watch-btn">ดูเลย</a>
                             </div>
                         </div>
                         
@@ -888,7 +953,7 @@
                             <div class="video-content">
                                 <h3 class="video-title">ท่าทางการนั่งที่ถูกต้อง</h3>
                                 <p class="video-desc">เรียนรู้วิธีการรักษาท่าทางการนั่งที่ถูกต้องขณะทำงาน</p>
-                                <a href="#" class="watch-btn">ดูเลย</a>
+                                <a href="library.html" class="watch-btn">ดูเลย</a>
                             </div>
                         </div>
                     </div>
@@ -897,49 +962,18 @@
                 <div class="content-section">
                     <div class="section-header">
                         <h2 class="section-title">การแจ้งเตือนล่าสุด</h2>
-                        <button class="btn btn-outline">ดูทั้งหมด</button>
+                        <button class="btn btn-outline"><a href="notifications.html" style="text-decoration: none; color: inherit;">ดูทั้งหมด</a></button>
                     </div>
                     
-                    <div class="notifications-list">
-                        <div class="notification-item notification-danger">
-                            <div class="notification-icon">
-                                <i class="fas fa-exclamation"></i>
-                            </div>
-                            <div class="notification-content">
-                                <div class="notification-title">ตรวจพบท่าทางไม่เหมาะสม</div>
-                                <div class="notification-desc">คุณนั่งหลังค่อมมา 5 นาทีแล้ว โปรดนั่งหลังตรง</div>
-                                <a href="#" class="youtube-link">
-                                    <i class="fab fa-youtube"></i> ดู: ท่าทางการนั่งที่ถูกต้อง
-                                </a>
-                                <div class="notification-time">5 นาทีที่แล้ว</div>
-                            </div>
-                        </div>
-                        
-                        <div class="notification-item notification-warning">
-                            <div class="notification-icon">
-                                <i class="fas fa-eye"></i>
-                            </div>
-                            <div class="notification-content">
-                                <div class="notification-title">คำเตือนอาการเมื่อยล้าสายตา</div>
-                                <div class="notification-desc">คุณจ้องหน้าจอมา 50 นาทีแล้ว พักสายตาด้วยการมองไปที่สีเขียว</div>
-                                <a href="#" class="youtube-link">
-                                    <i class="fab fa-youtube"></i> ดู: เทคนิคการผ่อนคลายดวงตา
-                                </a>
-                                <div class="notification-time">10 นาทีที่แล้ว</div>
-                            </div>
-                        </div>
-                        
+                    <div class="notifications-list" id="notificationsList">
                         <div class="notification-item">
                             <div class="notification-icon">
-                                <i class="fas fa-check-circle"></i>
+                                <i class="fas fa-sync fa-spin"></i>
                             </div>
                             <div class="notification-content">
-                                <div class="notification-title">ท่าทางการนั่งดีขึ้น</div>
-                                <div class="notification-desc">ท่าทางการนั่งของคุณกลับมาเป็นปกติแล้ว ทำได้ดีมาก!</div>
-                                <a href="#" class="youtube-link">
-                                    <i class="fab fa-youtube"></i> ดู: การรักษาท่าทางการนั่งที่ดี
-                                </a>
-                                <div class="notification-time">15 นาทีที่แล้ว</div>
+                                <div class="notification-title">กำลังโหลดข้อมูล</div>
+                                <div class="notification-desc">ระบบกำลังเชื่อมต่อกับเซิร์ฟเวอร์...</div>
+                                <div class="notification-time">ขณะนี้</div>
                             </div>
                         </div>
                     </div>
@@ -956,9 +990,10 @@
                         </div>
                         <div class="device-info">
                             <div class="device-name">SmartMonitoring V1</div>
-                            <div class="device-desc">เชื่อมต่อแล้ว • สัญญาณดี</div>
+                            <div class="device-desc" id="deviceStatus">กำลังตรวจสอบสถานะ...</div>
                         </div>
                         <div class="device-actions">
+                            <button class="btn btn-outline" id="setBaseBtn">ตั้งค่าท่าทางพื้นฐาน</button>
                             <button class="btn btn-outline"><a href="device.html" style="text-decoration: none; color: inherit;">การตั้งค่า</a></button>
                         </div>
                     </div>
@@ -966,81 +1001,557 @@
             </div>
         </div>
     </div>
+    
+<script>
+    // 🔥 Firebase Configuration (Mock Config for safety, needs actual config in firebase_config.js)
+    const firebaseConfig = {
+        apiKey: "AIzaSyA5lW9fokgO9tXuwZpfnTvDU777gdr-yGM",
+        authDomain: "captain-posture-hackathon.firebaseapp.com",
+        projectId: "captain-posture-hackathon",
+        storageBucket: "captain-posture-hackathon.firebasestorage.app",
+        messagingSenderId: "70445016535",
+        appId: "1:70445016535:web:d6238aa72a53f5cc8b1792"
+    };
 
-    <script>
-        // Theme toggle functionality
-        const themeToggle = document.getElementById('themeToggle');
-        const themeIcon = document.getElementById('themeIcon');
-        const themeText = document.getElementById('themeText');
-        const body = document.body;
+    let db = null;
+    let auth = null;
+    try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        auth = firebase.auth();
+    } catch (error) {
+        console.error('❌ Firebase initialization failed:', error);
+    }
+    
+    window.firebaseManager = {
+        db: db,
+        auth: auth,
+        increment: db ? firebase.firestore.FieldValue.increment : null,
+        serverTimestamp: db ? firebase.firestore.FieldValue.serverTimestamp : null,
+        userId: null
+    };
+
+    // Auth Anonymously
+    if (auth) {
+        auth.signInAnonymously()
+            .then((userCredential) => {
+                window.firebaseManager.userId = userCredential.user.uid;
+                console.log('✅ User authenticated for dashboard:', window.firebaseManager.userId);
+            })
+            .catch((error) => {
+                console.error('❌ Auth error:', error);
+            });
+    }
+    
+    // Theme toggle functionality (existing code)
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+    const body = document.body;
+    
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        body.classList.add('dark-mode');
+        themeIcon.classList.remove('fa-moon');
+        themeIcon.classList.add('fa-sun');
+        themeText.textContent = 'โหมดกลางวัน';
+    }
+    
+    themeToggle.addEventListener('click', () => {
+        body.classList.toggle('dark-mode');
         
-        // Check for saved theme preference or respect OS preference
-        const savedTheme = localStorage.getItem('theme');
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        
-        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-            body.classList.add('dark-mode');
+        if (body.classList.contains('dark-mode')) {
             themeIcon.classList.remove('fa-moon');
             themeIcon.classList.add('fa-sun');
             themeText.textContent = 'โหมดกลางวัน';
+            localStorage.setItem('theme', 'dark');
+        } else {
+            themeIcon.classList.remove('fa-sun');
+            themeIcon.classList.add('fa-moon');
+            themeText.textContent = 'โหมดกลางคืน';
+            localStorage.setItem('theme', 'light');
         }
-        
-        themeToggle.addEventListener('click', () => {
-            body.classList.toggle('dark-mode');
-            
-            if (body.classList.contains('dark-mode')) {
-                themeIcon.classList.remove('fa-moon');
-                themeIcon.classList.add('fa-sun');
-                themeText.textContent = 'โหมดกลางวัน';
-                localStorage.setItem('theme', 'dark');
-            } else {
-                themeIcon.classList.remove('fa-sun');
-                themeIcon.classList.add('fa-moon');
-                themeText.textContent = 'โหมดกลางคืน';
-                localStorage.setItem('theme', 'light');
+    });
+    
+    // Backend Integration
+    class BackendIntegration {
+        constructor() {
+            this.backendUrl = 'http://localhost:5000';
+            this.isConnected = false;
+            this.currentData = null;
+            this.updateInterval = null;
+            this.lastSaveTime = 0; // For Firebase Throttling
+        }
+
+        // 🔥 NEW: Firebase Save Methods
+        async saveToFirebase(data) {
+            if (!window.firebaseManager.db || !window.firebaseManager.userId) {
+                return;
             }
-        });
-        
-        // Simple animation for stats
-        document.addEventListener('DOMContentLoaded', function() {
-            const statValues = document.querySelectorAll('.stat-value');
-            
-            statValues.forEach(stat => {
-                const originalText = stat.textContent;
+
+            try {
+                const userId = window.firebaseManager.userId;
+                const now = new Date();
+                const today = now.toISOString().split('T')[0];
+                const timestamp = now.getTime();
                 
-                if (originalText.includes('h') || originalText.includes('%') || originalText.includes('/')) {
-                    return; // Skip animated counting for these values
+                // จำกัดความถี่ในการบันทึก (ทุก 30 วินาที)
+                if (timestamp - this.lastSaveTime < 30000) {
+                    return;
                 }
                 
-                stat.textContent = '0';
+                this.lastSaveTime = timestamp;
+
+                const dailyRef = window.firebaseManager.db.collection('users').doc(userId)
+                    .collection('daily_stats').doc(today);
                 
-                let counter = 0;
-                const target = parseInt(originalText);
-                const duration = 2000;
-                const steps = 100;
-                const increment = target / steps;
-                const stepTime = duration / steps;
+                // ใช้การบันทึกแบบรวมข้อมูล (Accumulative saving)
+                await dailyRef.set({
+                    user_id: userId,
+                    date: today,
+                    total_screen_time_min: data.screen_usage_min || 0, // Overwrite with current total min
+                    total_good_posture_sec: data.good_posture_time || 0, // Overwrite with current total sec
+                    total_bad_posture_sec: data.bad_posture_time || 0,
+                    break_count: data.daily_summary?.break_count || 0,
+                    avg_posture_deviation: data.posture_deviation || 0,
+                    last_update: window.firebaseManager.serverTimestamp(),
+                }, { merge: true });
                 
-                const timer = setInterval(() => {
-                    counter += increment;
-                    if (counter >= target) {
-                        stat.textContent = originalText;
-                        clearInterval(timer);
-                    } else {
-                        stat.textContent = Math.round(counter);
-                    }
-                }, stepTime);
+                console.log('🔥 Firebase data saved successfully (30s interval)');
+                
+            } catch (error) {
+                console.error('❌ Firebase save error:', error);
+            }
+        }
+
+        // 🔥 NEW: Auto-save every 30 seconds
+        startAutoSave() {
+            // บันทึก Firebase ทุก 30 วินาที
+            setInterval(() => {
+                if (this.isConnected && this.currentData) {
+                    this.saveToFirebase(this.currentData);
+                }
+            }, 30000);
+        }
+
+        // 🔥 NEW: Save before page unload (for final state)
+        setupBeforeUnload() {
+            window.addEventListener('beforeunload', () => {
+                if (this.isConnected) {
+                    // ส่งสัญญาณ stop monitoring ไปยัง backend
+                    fetch(`${this.backendUrl}/stop_monitoring`, {
+                        method: 'POST',
+                        headers: { 'keepalive': 'true' }
+                    }).catch(e => console.log('Final stop request sent (keepalive)'));
+                    
+                    console.log('💾 Auto-saving session before page close...');
+                }
             });
-            
-            // Menu item click handler
-            const menuItems = document.querySelectorAll('.menu-item');
-            menuItems.forEach(item => {
-                item.addEventListener('click', function() {
-                    menuItems.forEach(i => i.classList.remove('active'));
-                    this.classList.add('active');
+        }
+        
+        async checkBackendStatus() {
+            try {
+                const response = await fetch(`${this.backendUrl}/status`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.updateConnectionStatus('connected', 'เชื่อมต่อแล้ว');
+                    return true;
+                }
+            } catch (error) {
+                console.log('Backend not available:', error);
+                this.updateConnectionStatus('disconnected', 'ไม่ได้เชื่อมต่อ');
+            }
+            return false;
+        }
+
+        async fetchData() {
+            try {
+                const response = await fetch(`${this.backendUrl}/data`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.currentData = data;
+                    this.updateDashboard(data);
+                    
+                    // บันทึก Firebase ทันทีที่ดึงข้อมูลได้ (ถูก Throttling ใน saveToFirebase)
+                    this.saveToFirebase(data);
+                    
+                    return true;
+                }
+            } catch (error) {
+                console.log('Error fetching data:', error);
+            }
+            return false;
+        }
+
+        async setBasePosture() {
+            try {
+                const response = await fetch(`${this.backendUrl}/set_base`, {
+                    method: 'POST'
                 });
+                const data = await response.json();
+                if (data.success) {
+                    alert('✅ ตั้งค่าท่าทางพื้นฐานสำเร็จ!');
+                    return true;
+                } else {
+                    alert('❌ ไม่สามารถตั้งค่าท่าทางพื้นฐานได้');
+                    return false;
+                }
+            } catch (error) {
+                alert('❌ ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้');
+                console.error('Set base posture error:', error);
+                return false;
+            }
+        }
+
+        updateConnectionStatus(status, message) {
+            const statusElement = document.getElementById('backendStatus');
+            statusElement.className = `backend-status status-${status}`;
+            
+            if (status === 'connected') {
+                statusElement.innerHTML = `<i class="fas fa-check"></i><span>${message}</span>`;
+                this.isConnected = true;
+            } else if (status === 'disconnected') {
+                statusElement.innerHTML = `<i class="fas fa-times"></i><span>${message}</span>`;
+                this.isConnected = false;
+            } else {
+                statusElement.innerHTML = `<div class="loading-spinner"></div><span>${message}</span>`;
+            }
+        }
+
+        updateDashboard(data) {
+            this.updateCurrentTime();
+            this.updateOverviewStats(data);
+            this.updateWeeklyStats(data);
+            this.updateNotifications(data);
+            this.updateDeviceStatus(data);
+        }
+
+        updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('th-TH', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            document.getElementById('currentTime').textContent = timeString;
+        }
+
+        updateOverviewStats(data) {
+            const screenUsageMin = data.screen_usage_min || 0;
+            const postureDeviation = data.posture_deviation || 0;
+            const breakCount = data.daily_summary?.break_count || 0;
+            
+            // ⭐ FIX: คำนวณจำนวนพักที่ควรพัก
+            const targetBreaks = this.calculateTargetBreaks(screenUsageMin);
+            
+            // Sitting time (format h:m)
+            let sittingTimeText;
+            if (screenUsageMin >= 60) {
+                const hours = Math.floor(screenUsageMin / 60);
+                const minutes = screenUsageMin % 60;
+                sittingTimeText = `${hours}h ${minutes}m`;
+            } else {
+                sittingTimeText = `${screenUsageMin}m`;
+            }
+            
+            document.getElementById('sittingTime').textContent = sittingTimeText;
+
+            // Posture quality
+            const postureQuality = Math.max(0, 100 - postureDeviation);
+            document.getElementById('postureQuality').textContent = `${Math.round(postureQuality)}%`;
+
+            // Eye strain
+            const eyeStrainLevel = this.calculateEyeStrain(screenUsageMin, data.eye_alerts || []);
+            document.getElementById('eyeStrain').textContent = eyeStrainLevel;
+
+            // ⭐ FIX: Break status - แสดงจำนวนพักจริง/เป้าหมาย
+            document.getElementById('breakStatus').textContent = `${breakCount} / ${targetBreaks} รอบ`;
+
+            // Update comparisons
+            this.updateComparisonTexts(data);
+        }
+
+        calculateEyeStrain(screenUsageMin, eyeAlerts) {
+            if (screenUsageMin < 120) return 'ต่ำ';
+            if (screenUsageMin <= 240) return 'ปานกลาง';
+            if (eyeAlerts && eyeAlerts.length > 0) return 'สูงมาก';
+            return 'สูง';
+        }
+
+        updateComparisonTexts(data) {
+            // Mock: ใช้ deviation/screen time เป็นตัวกำหนด trend
+            const postureTrend = data.posture_deviation < 20 ? 'positive' : 'negative';
+            const eyeTrend = data.screen_usage_min < 180 ? 'positive' : 'negative';
+            const breakTrend = data.daily_summary?.break_count > 3 ? 'positive' : 'negative';
+
+            document.getElementById('postureComparison').className = `stat-comparison stat-${postureTrend}`;
+            document.getElementById('postureComparison').innerHTML = `<i class="fas fa-arrow-${postureTrend === 'positive' ? 'up' : 'down'}"></i> ดีกว่าเมื่อวาน`;
+
+            document.getElementById('eyeComparison').className = `stat-comparison stat-${eyeTrend}`;
+            document.getElementById('eyeComparison').innerHTML = `<i class="fas fa-arrow-${eyeTrend === 'positive' ? 'down' : 'up'}"></i> เทียบกับสัปดาห์ก่อน`;
+            
+            document.getElementById('breakComparison').className = `stat-comparison stat-${breakTrend}`;
+            document.getElementById('breakComparison').innerHTML = `<i class="fas fa-arrow-${breakTrend === 'positive' ? 'up' : 'down'}"></i> จากค่าเฉลี่ย`;
+        }
+
+        updateWeeklyStats(data) {
+            // ⭐ NEW: ใช้ good_posture_time, bad_posture_time (เป็นวินาที)
+            const totalSeconds = (data.good_posture_time || 0) + (data.bad_posture_time || 0);
+            const badSeconds = data.bad_posture_time || 0;
+            const screenUsageMin = data.screen_usage_min || 0;
+            const postureDeviation = data.posture_deviation || 0;
+            
+            // แปลงเป็นนาที/ชั่วโมง
+            const totalMinutes = Math.round(totalSeconds / 60);
+            const slouchMinutes = Math.round(badSeconds / 60);
+            const eyeMinutes = screenUsageMin;
+
+            // ฟังก์ชันจัดรูปแบบเวลา
+            const formatTime = (minutes) => {
+                if (minutes < 60) {
+                    return `${minutes} นาที`;
+                } else {
+                    const hours = Math.floor(minutes / 60);
+                    const mins = minutes % 60;
+                    return mins > 0 ? `${hours} ชม. ${mins} นาที` : `${hours} ชม.`;
+                }
+            };
+            
+            const formatTimeForDesc = (minutes) => {
+                if (minutes < 60) return `${minutes} นาที`;
+                const hours = Math.floor(minutes / 60);
+                const mins = minutes % 60;
+                return mins > 0 ? `${hours} ชั่วโมง ${mins} นาที` : `${hours} ชั่วโมง`;
+            };
+
+            document.getElementById('totalSittingTime').textContent = formatTime(totalMinutes);
+            document.getElementById('slouchTime').textContent = formatTime(slouchMinutes);
+            document.getElementById('eyeUsageTime').textContent = formatTime(eyeMinutes);
+            
+            // Quality Metrics
+            const postureQuality = Math.max(0, 100 - postureDeviation);
+            const eyeQuality = this.calculateEyeQuality(screenUsageMin, data.eye_alerts || []);
+            const currentEmotion = this.getEmotionThai(data.current_emotion);
+
+            document.getElementById('postureQualityWeekly').textContent = `${Math.round(postureQuality)}%`;
+            document.getElementById('eyeUsageQuality').textContent = `${eyeQuality}%`;
+            document.getElementById('currentEmotion').textContent = currentEmotion;
+            
+            // Text Recommendations
+            this.updateRecommendationTexts(data);
+
+            // คำอธิบายที่แม่นยำ
+            const breakCount = data.daily_summary?.break_count || 0;
+            const weeklyDesc = `เวลาในการนั่งของคุณใน Session นี้คือ ${formatTimeForDesc(totalMinutes)} คุณมีช่วงเวลาที่นั่งหลังค่อมไป ${formatTimeForDesc(slouchMinutes)} ใช้สายตาไปที่ ${formatTimeForDesc(eyeMinutes)} และพักเบรคไปแล้ว ${breakCount} รอบ`;
+            document.getElementById('weeklyDescription').textContent = weeklyDesc;
+        }
+
+        calculateEyeQuality(screenUsageMin, eyeAlerts) {
+            if (screenUsageMin < 120) return 90;
+            if (screenUsageMin <= 240) return 70;
+            if (screenUsageMin <= 360) return 50;
+            return 30;
+        }
+        
+        getEmotionThai(emotion) {
+            const map = {
+                'neutral': 'ปกติ', 'happy': 'มีความสุข', 'sad': 'เศร้า', 
+                'angry': 'โกรธ', 'surprise': 'ประหลาดใจ', 'fear': 'กลัว'
+            };
+            return map[emotion] || 'ไม่ทราบ';
+        }
+
+        updateRecommendationTexts(data) {
+            const screenUsageMin = data.screen_usage_min || 0;
+            const postureDeviation = data.posture_deviation || 0;
+            const currentEmotion = this.getEmotionThai(data.current_emotion);
+            
+            const postureText = postureDeviation > 25 ?
+                'คุณสามารถดูคลิปวิธีการนั่งที่ถูกต้องได้เพื่อไม่ให้เกิด office syndrome' :
+                'ท่าทางการนั่งของคุณดีเยี่ยม';
+            document.getElementById('postureText').textContent = postureText;
+
+            const eyeText = this.getEyeRecommendation(screenUsageMin);
+            document.getElementById('eyeText').textContent = eyeText;
+
+            const emotionText = currentEmotion === 'เศร้า' || currentEmotion === 'โกรธ' ? 
+                'อารมณ์ไม่ดี! ลองลุกขึ้นยืดเส้นยืดสายหรือพักสักครู่' : 
+                'อารมณ์ดี! ทำงานได้อย่างมีประสิทธิภาพ';
+            document.getElementById('emotionText').textContent = emotionText;
+
+            this.updatePersonalRecommendations(data);
+        }
+
+        getEyeRecommendation(screenUsageMin) {
+            if (screenUsageMin < 120) {
+                return 'การใช้งานหน้าจออยู่ในระดับที่ดีต่อสุขภาพ';
+            } else if (screenUsageMin <= 240) {
+                return 'ควรพักสายตาทุก 30 นาที โดยมองไปที่ระยะไกล 20 วินาที';
+            } else if (screenUsageMin <= 360) {
+                return 'ควรพักสายตาบ่อยขึ้น และพิจารณาใช้กฎ 20-20-20';
+            } else {
+                return 'ควรลดเวลาการใช้หน้าจอและปรึกษาจักษุแพทย์หากมีอาการตาล้า';
+            }
+        }
+
+        updatePersonalRecommendations(data) {
+            const recommendations = [];
+            const screenUsageMin = data.screen_usage_min || 0;
+            const breakCount = data.daily_summary?.break_count || 0;
+            
+            const badPostureMinutes = Math.round((data.bad_posture_time || 0) / 60);
+            const targetBreaks = this.calculateTargetBreaks(screenUsageMin);
+            
+            if (badPostureMinutes > 15) {
+                // ⭐ NEW: แนะนำกิจกรรม
+                recommendations.push(`คุณนั่งหลังค่อมไปแล้ว ${badPostureMinutes} นาทีใน Session นี้ ลองยืดเส้นยืดสายด้วยท่า **[ยืดบ่า]** หรือ **[ยืดหลัง]** ดูไหม?`);
+            }
+
+            if (targetBreaks > 0 && breakCount < targetBreaks * 0.7 && screenUsageMin > 60) {
+                // ⭐ NEW: แนะนำกิจกรรม
+                recommendations.push(`คุณพักเบรคน้อยกว่าเป้าหมาย (${breakCount}/${targetBreaks}) **ถึงเวลาพัก!** ลองลุกขึ้นเดิน/ยืดเส้นยืดสาย แทนการเล่นมือถือ`);
+            }
+
+            if (screenUsageMin > 240) {
+                // ⭐ NEW: แนะนำกิจกรรม
+                recommendations.push(`คุณใช้จอมานานเกินไป! **พักสายตาทันที** ลองมองไปที่สีเขียว หรือวัตถุไกล 20 วินาที`);
+            }
+            
+            if (recommendations.length === 0 && data.monitoring_active) {
+                recommendations.push('พฤติกรรมการทำงานของคุณดีมาก! ทำต่อไปเรื่อยๆ');
+            } else if (!data.monitoring_active) {
+                 recommendations.push('กรุณาเริ่ม Session Monitoring เพื่อรับคำแนะนำแบบ Real-time');
+            }
+
+            const recommendationsList = document.getElementById('personalRecommendations');
+            recommendationsList.innerHTML = recommendations.map(rec => `<li>${rec}</li>`).join('');
+        }
+
+        calculateTargetBreaks(screenUsageMin) {
+            // คำนวณเป้าหมาย: พักทุก 50 นาที
+            const target = Math.max(1, Math.ceil(screenUsageMin / 50));
+            return target;
+        }
+
+        updateNotifications(data) {
+            // Mock Notifications List
+            const notificationsList = document.getElementById('notificationsList');
+            const notifications = [];
+
+            const badPostureMinutes = Math.round((data.bad_posture_time || 0) / 60);
+
+            if (data.posture_deviation > 30 && data.monitoring_active) {
+                notifications.push({
+                    type: 'danger',
+                    title: 'ตรวจพบท่าทางไม่เหมาะสม',
+                    desc: `คุณกำลังนั่งหลังค่อมในขณะนี้ โปรดนั่งหลังตรง`,
+                    time: 'ขณะนี้'
+                });
+            }
+
+            if (badPostureMinutes > 30) {
+                notifications.push({
+                    type: 'warning',
+                    title: 'นั่งหลังค่อมสะสมมาก',
+                    desc: `คุณนั่งหลังค่อมไปแล้ว ${badPostureMinutes} นาทีในวันนี้ ควรปรับท่าทางการนั่ง`,
+                    time: 'วันนี้'
+                });
+            }
+            
+            if (notifications.length === 0) {
+                notifications.push({
+                    type: 'success',
+                    title: 'ไม่มีคำเตือน',
+                    desc: 'ท่าทางการนั่งและการใช้สายตาของคุณเป็นปกติ',
+                    time: 'อัพเดตล่าสุด'
+                });
+            }
+
+            notificationsList.innerHTML = notifications.map(notif => `
+                <div class="notification-item ${notif.type !== 'info' ? `notification-${notif.type}` : ''}">
+                    <div class="notification-icon">
+                        <i class="fas fa-${this.getNotificationIcon(notif.type)}"></i>
+                    </div>
+                    <div class="notification-content">
+                        <div class="notification-title">${notif.title}</div>
+                        <div class="notification-desc">${notif.desc}</div>
+                        <div class="notification-time">${notif.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        getNotificationIcon(type) {
+            const icons = {
+                'danger': 'exclamation',
+                'warning': 'eye',
+                'success': 'check-circle',
+                'info': 'info-circle'
+            };
+            return icons[type] || 'info-circle';
+        }
+
+        updateDeviceStatus(data) {
+            const deviceStatus = document.getElementById('deviceStatus');
+            const isMonitoring = data.monitoring_active || false;
+            const isBaseSet = data.base_posture_set || false;
+            
+            if (this.isConnected && isMonitoring) {
+                deviceStatus.innerHTML = `<i class="fas fa-circle status-online"></i> เชื่อมต่อแล้ว • กำลังตรวจจับท่าทาง`;
+            } else if (this.isConnected) {
+                 deviceStatus.innerHTML = `<i class="fas fa-circle status-offline"></i> เชื่อมต่อแล้ว • ${isBaseSet ? 'พร้อมเริ่ม AI' : 'รอตั้งค่าท่าทาง'}`;
+            } else {
+                deviceStatus.innerHTML = `<i class="fas fa-circle status-offline"></i> รอการเชื่อมต่อ Backend`;
+            }
+        }
+
+        async initialize() {
+            this.setupBeforeUnload();
+            this.startAutoSave(); 
+            
+            const isBackendReady = await this.checkBackendStatus();
+            
+            if (isBackendReady) {
+                await this.fetchData();
+                
+                // Real-time 2 วินาที
+                this.updateInterval = setInterval(async () => {
+                    await this.fetchData();
+                }, 2000);
+            } else {
+                // Retry check every 5 seconds if initially failed
+                setTimeout(() => this.initialize(), 5000);
+            }
+        }
+
+        destroy() {
+            if (this.updateInterval) {
+                clearInterval(this.updateInterval);
+            }
+        }
+    }
+
+    // Initialize when DOM is loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        // ต้องเรียก Firebase SDK ก่อน (อยู่ด้านบนสุดของ Script)
+        // เพื่อให้ window.firebaseManager พร้อมใช้งาน
+        
+        const backend = new BackendIntegration();
+        backend.initialize();
+
+        document.getElementById('setBaseBtn').addEventListener('click', async () => {
+            await backend.setBasePosture();
+        });
+
+        const menuItems = document.querySelectorAll('.menu-item');
+        menuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                menuItems.forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
             });
         });
-    </script>
+    });
+</script>
 </body>
 </html>

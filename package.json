@@ -9,7 +9,12 @@
     "build": "electron-builder",
     "dist": "electron-builder --publish=never"
   },
-  "keywords": ["electron", "iot", "posture", "hackathon"],
+  "keywords": [
+    "electron",
+    "iot",
+    "posture",
+    "hackathon"
+  ],
   "author": "RozeEss & Team",
   "license": "MIT",
   "devDependencies": {
@@ -31,5 +36,8 @@
     "win": {
       "target": "nsis"
     }
+  },
+  "dependencies": {
+    "firebase": "^12.3.0"
   }
 }
